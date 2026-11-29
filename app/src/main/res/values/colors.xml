@@ -2,4 +2,33 @@
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+
+    <!-- Fond et Surfaces -->
+    <color name="bg_surface">#F9F9FF</color>
+    <color name="surface_card">#FFFFFF</color>
+    <color name="surface_container_low">#F1F3FF</color>
+    <color name="surface_container_high">#E1E8FD</color>
+
+    <!-- Primary (Bleu ardoise profond) -->
+    <color name="primary">#303E51</color>
+    <color name="primary_container">#475569</color>
+    <color name="on_primary">#FFFFFF</color>
+
+    <!-- Textes -->
+    <color name="text_primary">#141B2B</color>
+    <color name="text_secondary">#44474C</color>
+    <color name="text_muted">#75777D</color>
+
+    <!-- Bordures et Séparateurs -->
+    <color name="outline_border">#C4C6CD</color>
+    <color name="outline_card">#E1E8FD</color>
+    <color name="divider_subtle">#14000000</color>
+
+    <!-- Priorités & Badges -->
+    <color name="badge_error_bg">#FFDAD6</color>
+    <color name="badge_error_text">#BA1A1A</color>
+    <color name="badge_neutral_bg">#F1F3FF</color>
+    <color name="badge_neutral_text">#44474C</color>
+    <color name="badge_primary_bg">#E9EDFF</color>
+    <color name="badge_primary_text">#303E51</color>
 </resources>
