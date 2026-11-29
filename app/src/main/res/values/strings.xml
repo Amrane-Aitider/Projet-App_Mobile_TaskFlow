@@ -1,3 +1,10 @@
 <resources>
     <string name="app_name">TaskFlow</string>
+    <string name="title_projects">WORKSPACE</string>
+    <string name="title_tasks">Tâches du projet</string>
+    <string name="title_task_detail">Détail de la tâche</string>
+    <string name="menu_about">À propos</string>
+    <string name="menu_add">Nouveau projet</string>
+    <string name="btn_save">Enregistrer</string>
+    <string name="btn_date">Choisir une date</string>
 </resources>
