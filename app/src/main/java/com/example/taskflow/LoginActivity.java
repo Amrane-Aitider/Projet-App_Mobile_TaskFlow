@@ -79,6 +79,13 @@ public class LoginActivity extends AppCompatActivity {
             Toast.makeText(this,
                     "Connexion réussie !",
                     Toast.LENGTH_SHORT).show();
+            Intent intent = new Intent(
+                    LoginActivity.this,
+                    DashboardActivity.class
+            );
+            intent.putExtra("email", email);
+            startActivity(intent);
+            finish();
 
         } else {
 
