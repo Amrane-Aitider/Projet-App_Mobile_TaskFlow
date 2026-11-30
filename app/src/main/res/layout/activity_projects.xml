@@ -17,6 +17,14 @@
         android:background="@color/primary"
         app:titleTextColor="@color/white"
         app:title="@string/title_projects" />
+    <Button
+        android:id="@+id/btnBack"
+        android:layout_width="wrap_content"
+        android:layout_height="48dp"
+        android:text="← Retour"
+        android:textAllCaps="false"
+        android:textColor="#2563EB"
+        android:backgroundTint="#FFFFFF"/>
 
     <TextView
         android:layout_width="match_parent"
