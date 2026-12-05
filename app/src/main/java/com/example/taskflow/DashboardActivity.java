@@ -58,9 +58,11 @@ public class DashboardActivity extends AppCompatActivity {
 
         // Navigation vers les projets
         btnProjects.setOnClickListener(v -> {
-            Toast.makeText(this,
-                    "Gestion des projets bientôt disponible",
-                    Toast.LENGTH_SHORT).show();
+            Intent intent = new Intent(
+                    DashboardActivity.this,
+                    ProjectsActivity.class
+            );
+            startActivity(intent);
         });
 
         // Navigation vers les tâches
