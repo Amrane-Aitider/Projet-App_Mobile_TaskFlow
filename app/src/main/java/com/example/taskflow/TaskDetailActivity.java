@@ -1,153 +1,404 @@
+
 package com.example.taskflow;
 
-import android.content.Intent;
+import android.content.SharedPreferences;
 import android.os.Bundle;
-import android.util.Log;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
-import android.widget.ImageButton;
-import android.widget.RadioButton;
-import android.widget.RadioGroup;
+import android.widget.ListView;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.widget.PopupMenu;
 import androidx.appcompat.widget.Toolbar;
 
+import org.json.JSONArray;
+import org.json.JSONException;
+
+import java.util.ArrayList;
+
 public class TaskDetailActivity extends AppCompatActivity {
-    private static final String TAG = "TaskLifecycle";
-    private TextView tvTitle, tvPriority, tvDate;
-    private RadioGroup rgStatus;
-    private RadioButton rbTodo, rbDoing, rbDone;
-    private EditText etNotes;
-    private Button btnSave;
-    private ImageButton btnPopupMenu;
+
+    private TextView tvTaskTitle;
+    private TextView tvTaskStatus;
+    private TextView tvTaskPriority;
+    private TextView tvTaskDate;
+    private TextView tvEmptyComments;
+
+    private EditText editComment;
+    private Button btnAddComment;
+    private ListView listViewComments;
+
+    private ArrayList<String> comments;
+    private ArrayAdapter<String> commentsAdapter;
+
+    private SharedPreferences commentPreferences;
+
+    private String taskId;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+
         super.onCreate(savedInstanceState);
-        Log.d(TAG, "onCreate() appelé");
         setContentView(R.layout.activity_task_detail);
 
-        // 1. Toolbar avec bouton retour
-        Toolbar toolbar = findViewById(R.id.toolbarDetail);
+        // 1. Toolbar et bouton retour
+
+        Toolbar toolbar = findViewById(
+                R.id.toolbarTaskDetail
+        );
+
         setSupportActionBar(toolbar);
+
         if (getSupportActionBar() != null) {
-            getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+
+            getSupportActionBar()
+                    .setDisplayHomeAsUpEnabled(true);
+
+            getSupportActionBar()
+                    .setTitle("Détails de la tâche");
         }
+
         toolbar.setNavigationOnClickListener(v -> finish());
 
-        // 2. Initialisation des composants graphiques
-        tvTitle = findViewById(R.id.tvDetailTitle);
-        tvPriority = findViewById(R.id.tvDetailPriority);
-        tvDate = findViewById(R.id.tvDetailDate);
-        rgStatus = findViewById(R.id.rgStatus);
-        rbTodo = findViewById(R.id.rbTodo);
-        rbDoing = findViewById(R.id.rbDoing);
-        rbDone = findViewById(R.id.rbDone);
-        etNotes = findViewById(R.id.etNotes);
-        btnSave = findViewById(R.id.btnSave);
-        btnPopupMenu = findViewById(R.id.btnPopupMenu);
+        // 2. Initialiser les composants XML
 
-        // 3. Réception des données avec getStringExtra()
-        String title = getIntent().getStringExtra("TASK_TITLE");
-        String status = getIntent().getStringExtra("TASK_STATUS");
-        String priority = getIntent().getStringExtra("TASK_PRIORITY");
-        String date = getIntent().getStringExtra("TASK_DATE");
+        tvTaskTitle = findViewById(R.id.tvTaskTitle);
 
-        tvTitle.setText(title != null ? title : "Tâche sans titre");
-        tvPriority.setText("Priorité : " + (priority != null ? priority : "MEDIUM"));
-        tvDate.setText("Échéance : " + (date != null ? date : "N/A"));
+        tvTaskStatus = findViewById(R.id.tvTaskStatus);
 
-        // Présélection du RadioButton correspondant au statut
-        if ("DONE".equalsIgnoreCase(status)) {
-            rbDone.setChecked(true);
-        } else if ("DOING".equalsIgnoreCase(status)) {
-            rbDoing.setChecked(true);
-        } else {
-            rbTodo.setChecked(true);
+        tvTaskPriority = findViewById(R.id.tvTaskPriority);
+
+        tvTaskDate = findViewById(R.id.tvTaskDate);
+
+        tvEmptyComments = findViewById(
+                R.id.tvEmptyComments
+        );
+
+        editComment = findViewById(R.id.editComment);
+
+        btnAddComment = findViewById(R.id.btnAddComment);
+
+        listViewComments = findViewById(
+                R.id.listViewComments
+        );
+
+        // 3. Récupérer les données de la tâche
+
+        taskId = getIntent().getStringExtra("TASK_ID");
+
+        String title = getIntent()
+                .getStringExtra("TASK_TITLE");
+
+        String status = getIntent()
+                .getStringExtra("TASK_STATUS");
+
+        String priority = getIntent()
+                .getStringExtra("TASK_PRIORITY");
+
+        String dueDate = getIntent()
+                .getStringExtra("TASK_DATE");
+
+        // Vérifier l'identifiant de la tâche
+
+        if (taskId == null || taskId.trim().isEmpty()) {
+
+            Toast.makeText(
+                    this,
+                    "Identifiant de tâche introuvable",
+                    Toast.LENGTH_SHORT
+            ).show();
+
+            finish();
+            return;
         }
 
-        // 4. Intégration du PopupMenu (Exigence 5)
-        btnPopupMenu.setOnClickListener(v -> {
-            PopupMenu popup = new PopupMenu(TaskDetailActivity.this, btnPopupMenu);
-            popup.getMenuInflater().inflate(R.menu.menu_task_detail, popup.getMenu());
-            popup.setOnMenuItemClickListener(item -> {
-                if (item.getItemId() == R.id.action_share) {
-                    Toast.makeText(this, "Partage : " + tvTitle.getText(), Toast.LENGTH_SHORT).show();
-                    return true;
-                } else if (item.getItemId() == R.id.action_reset) {
-                    rbTodo.setChecked(true);
-                    etNotes.setText("");
-                    Toast.makeText(this, "Statut réinitialisé à TODO", Toast.LENGTH_SHORT).show();
+        // 4. Afficher les informations
+
+        tvTaskTitle.setText(title);
+
+        tvTaskStatus.setText(
+                "Statut : " + status
+        );
+
+        tvTaskPriority.setText(
+                "Priorité : " + priority
+        );
+
+        tvTaskDate.setText(
+                "Échéance : " + dueDate
+        );
+
+        // 5. Couleur du statut
+
+        if ("TODO".equals(status)) {
+
+            tvTaskStatus.setTextColor(0xFF64748B);
+
+        } else if ("DOING".equals(status)) {
+
+            tvTaskStatus.setTextColor(0xFFD97706);
+
+        } else if ("DONE".equals(status)) {
+
+            tvTaskStatus.setTextColor(0xFF16A34A);
+        }
+
+        // 6. Initialiser SharedPreferences
+
+        commentPreferences = getSharedPreferences(
+                "TaskFlowComments",
+                MODE_PRIVATE
+        );
+
+        comments = new ArrayList<>();
+
+        // Charger les commentaires sauvegardés
+
+        loadComments();
+
+        // 7. Configurer la liste des commentaires
+
+        commentsAdapter = new ArrayAdapter<String>(
+                this,
+                android.R.layout.simple_list_item_1,
+                comments
+        ) {
+
+            @Override
+            public View getView(
+                    int position,
+                    View convertView,
+                    ViewGroup parent
+            ) {
+
+                View view = super.getView(
+                        position,
+                        convertView,
+                        parent
+                );
+
+                TextView textView = view.findViewById(
+                        android.R.id.text1
+                );
+
+                textView.setTextColor(0xFF222222);
+                textView.setTextSize(15);
+
+                return view;
+            }
+        };
+
+        listViewComments.setAdapter(commentsAdapter);
+
+        updateEmptyMessage();
+
+        // 8. Ajouter un commentaire
+
+        btnAddComment.setOnClickListener(
+                v -> addComment()
+        );
+
+        // 9. Appui long pour supprimer un commentaire
+
+        listViewComments.setOnItemLongClickListener(
+                (parent, view, position, id) -> {
+
+                    showDeleteCommentDialog(position);
+
                     return true;
                 }
-                return false;
-            });
-            popup.show();
-        });
-
-        // 5. Enregistrement avec AlertDialog de confirmation (Exigence 5)
-        btnSave.setOnClickListener(v -> {
-            String newStatus = getSelectedStatus();
-
-            new AlertDialog.Builder(this)
-                    .setTitle("Confirmation")
-                    .setMessage("Voulez-vous enregistrer le statut : " + newStatus + " ?")
-                    .setPositiveButton("Oui", (dialog, which) -> {
-                        // Renvoyer le résultat à TasksActivity
-                        Intent resultIntent = new Intent();
-                        resultIntent.putExtra("UPDATED_STATUS", newStatus);
-                        setResult(RESULT_OK, resultIntent);
-                        Toast.makeText(this, "Statut mis à jour !", Toast.LENGTH_SHORT).show();
-                        finish();
-                    })
-                    .setNegativeButton("Annuler", null)
-                    .show();
-        });
+        );
     }
 
-    private String getSelectedStatus() {
-        int checkedId = rgStatus.getCheckedRadioButtonId();
-        if (checkedId == R.id.rbDone) {
-            return "DONE";
-        } else if (checkedId == R.id.rbDoing) {
-            return "DOING";
-        } else {
-            return "TODO";
+
+    // =====================================
+    // AJOUTER UN COMMENTAIRE
+    // =====================================
+
+    private void addComment() {
+
+        String comment = editComment
+                .getText()
+                .toString()
+                .trim();
+
+        // Vérifier que le commentaire n'est pas vide
+
+        if (comment.isEmpty()) {
+
+            editComment.setError(
+                    "Veuillez écrire un commentaire"
+            );
+
+            editComment.requestFocus();
+
+            return;
+        }
+
+        // Ajouter le commentaire à la liste
+
+        comments.add(comment);
+
+        // Sauvegarder les commentaires
+
+        saveComments();
+
+        // Actualiser la liste
+
+        commentsAdapter.notifyDataSetChanged();
+
+        // Vider le champ de saisie
+
+        editComment.setText("");
+
+        // Actualiser le message vide
+
+        updateEmptyMessage();
+
+        // Afficher le dernier commentaire
+
+        listViewComments.smoothScrollToPosition(
+                comments.size() - 1
+        );
+
+        Toast.makeText(
+                this,
+                "Commentaire ajouté",
+                Toast.LENGTH_SHORT
+        ).show();
+    }
+
+
+    // =====================================
+    // SUPPRIMER UN COMMENTAIRE
+    // =====================================
+
+    private void showDeleteCommentDialog(int position) {
+
+        if (position < 0 || position >= comments.size()) {
+            return;
+        }
+
+        new AlertDialog.Builder(this)
+
+                .setTitle("Supprimer le commentaire")
+
+                .setMessage(
+                        "Voulez-vous vraiment supprimer ce commentaire ?"
+                )
+
+                .setPositiveButton(
+                        "Supprimer",
+                        (dialog, which) -> {
+
+                            comments.remove(position);
+
+                            // Sauvegarder après suppression
+
+                            saveComments();
+
+                            // Actualiser la liste
+
+                            commentsAdapter
+                                    .notifyDataSetChanged();
+
+                            updateEmptyMessage();
+
+                            Toast.makeText(
+                                    this,
+                                    "Commentaire supprimé",
+                                    Toast.LENGTH_SHORT
+                            ).show();
+                        }
+                )
+
+                .setNegativeButton(
+                        "Annuler",
+                        null
+                )
+
+                .show();
+    }
+
+
+    // =====================================
+    // SAUVEGARDER LES COMMENTAIRES
+    // =====================================
+
+    private void saveComments() {
+
+        JSONArray commentsArray = new JSONArray();
+
+        for (String comment : comments) {
+
+            commentsArray.put(comment);
+        }
+
+        commentPreferences.edit()
+
+                .putString(
+                        "comments_" + taskId,
+                        commentsArray.toString()
+                )
+
+                .apply();
+    }
+
+
+    // =====================================
+    // CHARGER LES COMMENTAIRES
+    // =====================================
+
+    private void loadComments() {
+
+        String savedData = commentPreferences.getString(
+                "comments_" + taskId,
+                "[]"
+        );
+
+        comments.clear();
+
+        try {
+
+            JSONArray commentsArray =
+                    new JSONArray(savedData);
+
+            for (int i = 0; i < commentsArray.length(); i++) {
+
+                comments.add(
+                        commentsArray.getString(i)
+                );
+            }
+
+        } catch (JSONException e) {
+
+            Toast.makeText(
+                    this,
+                    "Erreur de chargement des commentaires",
+                    Toast.LENGTH_SHORT
+            ).show();
         }
     }
 
-    // --- MANIPULATION DU CYCLE DE VIE (Exigence 6) ---
-    @Override
-    protected void onStart() {
-        super.onStart();
-        Log.d(TAG, "onStart() appelé");
-    }
 
-    @Override
-    protected void onResume() {
-        super.onResume();
-        Log.d(TAG, "onResume() appelé");
-    }
+    // =====================================
+    // MESSAGE SI AUCUN COMMENTAIRE
+    // =====================================
 
-    @Override
-    protected void onPause() {
-        super.onPause();
-        Log.d(TAG, "onPause() appelé");
-    }
+    private void updateEmptyMessage() {
 
-    @Override
-    protected void onStop() {
-        super.onStop();
-        Log.d(TAG, "onStop() appelé");
-    }
+        if (comments.isEmpty()) {
 
-    @Override
-    protected void onDestroy() {
-        super.onDestroy();
-        Log.d(TAG, "onDestroy() appelé");
+            tvEmptyComments.setVisibility(View.VISIBLE);
+
+        } else {
+
+            tvEmptyComments.setVisibility(View.GONE);
+        }
     }
 }

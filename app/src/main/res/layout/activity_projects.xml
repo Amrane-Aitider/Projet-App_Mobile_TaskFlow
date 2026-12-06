@@ -6,6 +6,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
+    android:fitsSystemWindows="true"
     android:background="@color/bg_surface"
     tools:context=".ProjectsActivity">
 
@@ -25,6 +26,17 @@
         android:text="Sélectionnez un projet pour voir ses tâches :"
         android:textColor="@color/text_secondary"
         android:textSize="14sp" />
+
+    <Button
+        android:id="@+id/btnAddProject"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:layout_margin="16dp"
+        android:text="+ Nouveau projet"
+        android:textAllCaps="false"
+        android:textSize="16sp"
+        android:textColor="#FFFFFF"
+        android:backgroundTint="#2563EB"/>
 
     <!-- ListView pour afficher les projets -->
     <ListView

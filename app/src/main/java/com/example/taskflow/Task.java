@@ -1,28 +1,77 @@
+
 package com.example.taskflow;
 
 import java.io.Serializable;
+import java.util.UUID;
 
 public class Task implements Serializable {
+
+    private final String id;
     private String title;
-    private String status;   // "TODO", "DOING", "DONE"
-    private String priority; // "HIGH", "MEDIUM", "LOW"
+    private String status;
+    private String priority;
     private String dueDate;
 
-    public Task(String title, String status, String priority, String dueDate) {
+    // Constructeur pour une nouvelle tâche
+    public Task(String title, String status,
+                String priority, String dueDate) {
+
+        this(UUID.randomUUID().toString(),
+                title, status, priority, dueDate);
+    }
+
+    // Constructeur pour une tâche sauvegardée
+    public Task(String id, String title, String status,
+                String priority, String dueDate) {
+
+        this.id = id;
         this.title = title;
         this.status = status;
         this.priority = priority;
         this.dueDate = dueDate;
     }
 
-    public String getTitle() { return title; }
-    public String getStatus() { return status; }
-    public void setStatus(String status) { this.status = status; }
-    public String getPriority() { return priority; }
-    public String getDueDate() { return dueDate; }
+    public String getId() {
+        return id;
+    }
+
+    public String getTitle() {
+        return title;
+    }
+
+    public void setTitle(String title) {
+        this.title = title;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public void setStatus(String status) {
+        this.status = status;
+    }
+
+    public String getPriority() {
+        return priority;
+    }
+
+    public void setPriority(String priority) {
+        this.priority = priority;
+    }
+
+    public String getDueDate() {
+        return dueDate;
+    }
+
+    public void setDueDate(String dueDate) {
+        this.dueDate = dueDate;
+    }
 
     @Override
     public String toString() {
-        return "[" + status + "] " + title + "\nPriorité: " + priority + " | Échéance: " + dueDate;
+
+        return "[" + status + "] " + title
+                + "\nPriorité : " + priority
+                + " | Échéance : " + dueDate;
     }
 }
