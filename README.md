@@ -98,7 +98,7 @@ L'application ne nécessite pas de serveur pour ses fonctionnalités principales
 
 ## Réalisé par
 
-- Imrane Aitider
+- Amrane Aitider
 - Zakaria El Houach
 
 **Module :** Développement mobile
