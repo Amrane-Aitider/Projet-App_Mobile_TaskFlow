@@ -1,167 +1,267 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
-    android:id="@+id/mainTaskDetail"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="@color/bg_surface"
-    tools:context=".TaskDetailActivity">
+    android:fitsSystemWindows="true"
+    android:background="#F5F6FA">
 
-    <!-- Toolbar avec bouton retour -->
+    <!-- Toolbar -->
     <androidx.appcompat.widget.Toolbar
-        android:id="@+id/toolbarDetail"
+        android:id="@+id/toolbarTaskDetail"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
-        android:background="@color/primary"
-        app:titleTextColor="@color/white"
-        app:title="@string/title_task_detail" />
+        android:background="#34465A"
+        android:theme="@style/ThemeOverlay.AppCompat.Dark.ActionBar"
+        app:popupTheme="@style/ThemeOverlay.AppCompat.Light"
+        app:title="Détails de la tâche"
+        app:titleTextColor="#FFFFFF" />
 
     <ScrollView
         android:layout_width="match_parent"
-        android:layout_height="match_parent">
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="20dp">
+            android:padding="16dp">
 
-            <!-- Carte Info Tâche -->
+            <!-- Carte d'édition de la tâche -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_card"
                 android:orientation="vertical"
+                android:background="#FFFFFF"
+                android:elevation="2dp"
                 android:padding="16dp">
 
-                <!-- Ligne Titre + Bouton PopupMenu -->
-                <LinearLayout
+                <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical">
+                    android:text="Titre *"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:textColor="#64748B" />
 
-                    <TextView
-                        android:id="@+id/tvDetailTitle"
+                <EditText
+                    android:id="@+id/etTaskTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:background="@drawable/bg_input"
+                    android:hint="Titre de la tâche"
+                    android:inputType="textCapSentences"
+                    android:padding="10dp"
+                    android:textSize="18sp"
+                    android:textStyle="bold"
+                    android:textColor="#222222" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:text="Description"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:textColor="#64748B" />
+
+                <EditText
+                    android:id="@+id/etTaskDescription"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:minLines="2"
+                    android:gravity="top|start"
+                    android:background="@drawable/bg_input"
+                    android:hint="Ajouter une description..."
+                    android:inputType="textMultiLine|textCapSentences"
+                    android:padding="10dp"
+                    android:textSize="14sp"
+                    android:textColor="#334155" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:text="Statut"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:textColor="#64748B" />
+
+                <RadioGroup
+                    android:id="@+id/rgStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:orientation="horizontal">
+
+                    <RadioButton
+                        android:id="@+id/rbTodo"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="Titre de la tâche"
-                        android:textColor="@color/text_primary"
-                        android:textSize="20sp"
-                        android:textStyle="bold" />
+                        android:text="TODO"
+                        android:textColor="#222222"
+                        android:textSize="13sp" />
 
-                    <!-- Bouton déclencheur du PopupMenu (Exigence 5) -->
-                    <ImageButton
-                        android:id="@+id/btnPopupMenu"
-                        android:layout_width="40dp"
-                        android:layout_height="40dp"
-                        android:background="?attr/selectableItemBackgroundBorderless"
-                        android:src="@android:drawable/ic_menu_more"
-                        app:tint="@color/text_secondary"
-                        android:contentDescription="Plus d'options" />
-                </LinearLayout>
+                    <RadioButton
+                        android:id="@+id/rbDoing"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="DOING"
+                        android:textColor="#222222"
+                        android:textSize="13sp" />
 
-                <!-- Priorité & Échéance -->
+                    <RadioButton
+                        android:id="@+id/rbDone"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="DONE"
+                        android:textColor="#222222"
+                        android:textSize="13sp" />
+                </RadioGroup>
+
                 <TextView
-                    android:id="@+id/tvDetailPriority"
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:text="Priorité : HIGH"
-                    android:textColor="@color/badge_error_text"
+                    android:layout_marginTop="10dp"
+                    android:text="Priorité"
+                    android:textSize="12sp"
                     android:textStyle="bold"
-                    android:textSize="13sp" />
+                    android:textColor="#64748B" />
+
+                <Spinner
+                    android:id="@+id/spinnerDetailPriority"
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:layout_marginTop="4dp"
+                    android:background="@drawable/bg_input" />
 
                 <TextView
-                    android:id="@+id/tvDetailDate"
-                    android:layout_width="wrap_content"
+                    android:id="@+id/tvTaskDate"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:paddingVertical="6dp"
+                    android:text="Échéance : Choisir une date"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    android:textColor="#2563EB" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="Notes"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:textColor="#64748B" />
+
+                <EditText
+                    android:id="@+id/etNotes"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="Échéance : 25/10/2026"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="13sp" />
+                    android:minLines="2"
+                    android:gravity="top|start"
+                    android:background="@drawable/bg_input"
+                    android:hint="Ajouter des notes..."
+                    android:inputType="textMultiLine|textCapSentences"
+                    android:padding="10dp"
+                    android:textSize="14sp"
+                    android:textColor="#222222" />
+
+                <Button
+                    android:id="@+id/btnSaveTask"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="14dp"
+                    android:backgroundTint="#2563EB"
+                    android:text="Enregistrer les modifications"
+                    android:textAllCaps="false"
+                    android:textColor="#FFFFFF"
+                    android:textStyle="bold" />
+
             </LinearLayout>
 
-            <!-- Section Modification du Statut (RadioGroup & RadioButtons) -->
+            <!-- Section commentaires -->
             <TextView
+                android:id="@+id/tvCommentsTitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="24dp"
-                android:layout_marginBottom="8dp"
-                android:text="MODIFIER LE STATUT :"
-                android:textColor="@color/text_muted"
-                android:textSize="12sp"
-                android:textStyle="bold" />
-
-            <RadioGroup
-                android:id="@+id/rgStatus"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_card"
-                android:padding="8dp">
-
-                <RadioButton
-                    android:id="@+id/rbTodo"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="À faire (TODO)"
-                    android:textColor="@color/text_primary"
-                    android:textSize="15sp" />
-
-                <RadioButton
-                    android:id="@+id/rbDoing"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="En cours (DOING)"
-                    android:textColor="@color/text_primary"
-                    android:textSize="15sp" />
-
-                <RadioButton
-                    android:id="@+id/rbDone"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="Terminé (DONE)"
-                    android:textColor="@color/text_primary"
-                    android:textSize="15sp" />
-            </RadioGroup>
-
-            <!-- Remarque / Notes (EditText) -->
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:layout_marginBottom="8dp"
-                android:text="NOTES &amp; COMMENTAIRES :"
-                android:textColor="@color/text_muted"
-                android:textSize="12sp"
-                android:textStyle="bold" />
-
-            <EditText
-                android:id="@+id/etNotes"
-                android:layout_width="match_parent"
-                android:layout_height="100dp"
-                android:background="@drawable/bg_card"
-                android:gravity="top|start"
-                android:hint="Ajouter une note facultative..."
-                android:padding="12dp"
-                android:textColor="@color/text_primary"
-                android:textSize="14sp" />
-
-            <!-- Bouton Enregistrer (déclenche l'AlertDialog de confirmation) -->
-            <Button
-                android:id="@+id/btnSave"
-                android:layout_width="match_parent"
-                android:layout_height="52dp"
-                android:layout_marginTop="24dp"
-                android:text="@string/btn_save"
-                android:textSize="15sp"
+                android:layout_marginTop="16dp"
+                android:text="Commentaires"
+                android:textSize="18sp"
                 android:textStyle="bold"
-                android:backgroundTint="@color/primary"
-                android:textColor="@color/white" />
+                android:textColor="#222222" />
+
+            <TextView
+                android:id="@+id/tvEmptyComments"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:gravity="center"
+                android:text="Aucun commentaire pour le moment"
+                android:textSize="14sp"
+                android:textColor="#888888" />
+
+            <ListView
+                android:id="@+id/listViewComments"
+                android:layout_width="match_parent"
+                android:layout_height="180dp"
+                android:layout_marginTop="8dp"
+                android:background="#FFFFFF"
+                android:divider="#E5E7EB"
+                android:dividerHeight="1dp"
+                android:nestedScrollingEnabled="true"
+                android:padding="8dp" />
 
         </LinearLayout>
     </ScrollView>
+
+    <!-- Formulaire d'ajout de commentaire -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:background="#FFFFFF"
+        android:elevation="4dp"
+        android:padding="12dp">
+
+        <EditText
+            android:id="@+id/editComment"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:maxLines="3"
+            android:gravity="top|start"
+            android:hint="Écrire un commentaire..."
+            android:inputType="textMultiLine|textCapSentences"
+            android:padding="10dp"
+            android:textColor="#222222"
+            android:textColorHint="#888888"
+            android:textSize="14sp" />
+
+        <Button
+            android:id="@+id/btnAddComment"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="8dp"
+            android:backgroundTint="#34465A"
+            android:text="Ajouter le commentaire"
+            android:textAllCaps="false"
+            android:textColor="#FFFFFF"
+            android:textSize="15sp" />
+
+    </LinearLayout>
+
 </LinearLayout>

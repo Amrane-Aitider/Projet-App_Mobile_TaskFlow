@@ -6,6 +6,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
+    android:fitsSystemWindows="true"
     android:background="@color/bg_surface"
     tools:context=".TasksActivity">
     <!-- Toolbar avec bouton retour -->
@@ -47,6 +48,23 @@
             android:layout_weight="1"
             android:background="@drawable/bg_card" />
     </LinearLayout>
+    <Button
+        android:id="@+id/btnImportTasks"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginBottom="8dp"
+        android:text="Importer des tâches"
+        android:backgroundTint="@color/primary"
+        android:textColor="@color/white" />
+
+    <ProgressBar
+        android:id="@+id/progressImport"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:layout_gravity="center"
+        android:visibility="gone"
+        android:layout_margin="8dp" />
 
     <!-- ListView des tâches -->
     <ListView
@@ -56,6 +74,19 @@
         android:layout_weight="1"
         android:divider="@color/divider_subtle"
         android:dividerHeight="1dp" />
+
+    <!-- Message affiché lorsqu'aucune tâche ne correspond -->
+    <TextView
+        android:id="@+id/tvEmptyTasks"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="center"
+        android:padding="24dp"
+        android:text="Aucune tâche pour ce filtre.\nUtilisez les boutons ci-dessous pour ajouter ou importer des tâches."
+        android:textColor="@color/text_muted"
+        android:textSize="15sp"
+        android:visibility="gone" />
 
     <!-- Bouton pour ajouter avec DatePickerDialog -->
     <Button
