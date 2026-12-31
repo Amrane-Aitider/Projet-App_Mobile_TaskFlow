@@ -23,12 +23,20 @@ import java.util.Calendar;
 import java.util.Locale;
 import java.util.UUID;
 
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
 public class TasksActivity extends AppCompatActivity {
 
     private TextView tvCurrentProject;
     private Spinner spinnerFilter;
     private ListView listViewTasks;
     private Button btnAddTaskWithDate;
+    private Button btnImportTasks;
+    private ProgressBar progressImport;
+
+    private final ExecutorService executor =
+            Executors.newSingleThreadExecutor();
 
     private ArrayList<Task> allTasks;
     private ArrayList<Task> displayedTasks;
@@ -164,6 +172,11 @@ public class TasksActivity extends AppCompatActivity {
         };
 
         listViewTasks.setAdapter(taskAdapter);
+
+        btnImportTasks = findViewById(R.id.btnImportTasks);
+        progressImport = findViewById(R.id.progressImport);
+
+        btnImportTasks.setOnClickListener(v -> importTasks());
 
         // 6. Configuration du filtre
 
@@ -988,5 +1001,110 @@ public class TasksActivity extends AppCompatActivity {
                     Toast.LENGTH_SHORT
             ).show();
         }
+    }
+    // Importation depuis API REST
+    private void importTasks() {
+
+        progressImport.setVisibility(View.VISIBLE);
+        btnImportTasks.setEnabled(false);
+
+        executor.execute(() -> {
+
+            try {
+
+                ArrayList<Task> importedTasks = ApiService.getTasks();
+
+                runOnUiThread(() -> {
+
+                    if (isFinishing() || isDestroyed()) return;
+
+                    progressImport.setVisibility(View.GONE);
+                    btnImportTasks.setEnabled(true);
+
+                    showImportDialog(importedTasks);
+                });
+
+            } catch (Exception e) {
+
+                runOnUiThread(() -> {
+
+                    if (isFinishing() || isDestroyed()) return;
+
+                    progressImport.setVisibility(View.GONE);
+                    btnImportTasks.setEnabled(true);
+
+                    Toast.makeText(this,
+                            "Erreur de connexion Internet",
+                            Toast.LENGTH_SHORT).show();
+                });
+            }
+        });
+    }
+
+    // Sélection des tâches à importer
+    private void showImportDialog(ArrayList<Task> importedTasks) {
+
+        String[] titles = new String[importedTasks.size()];
+        boolean[] selected = new boolean[importedTasks.size()];
+
+        for (int i = 0; i < importedTasks.size(); i++) {
+            titles[i] = importedTasks.get(i).getTitle();
+        }
+
+        new AlertDialog.Builder(this)
+                .setTitle("Importer des tâches")
+                .setMultiChoiceItems(titles, selected,
+                        (dialog, which, checked) ->
+                                selected[which] = checked)
+
+                .setPositiveButton("Importer", (dialog, which) -> {
+
+                    int count = 0;
+
+                    for (int i = 0; i < importedTasks.size(); i++) {
+
+                        if (selected[i]) {
+
+                            Task task = importedTasks.get(i);
+
+                            if (!taskExists(task.getTitle())) {
+                                allTasks.add(task);
+                                count++;
+                            }
+                        }
+                    }
+
+                    if (count > 0) {
+                        saveTasks();
+                        refreshTasks();
+                    }
+
+                    Toast.makeText(this,
+                            count + " tâche(s) importée(s)",
+                            Toast.LENGTH_SHORT).show();
+                })
+
+                .setNegativeButton("Annuler", null)
+                .show();
+    }
+
+    // Vérification des doublons
+    private boolean taskExists(String title) {
+
+        for (Task task : allTasks) {
+
+            if (task.getTitle().equalsIgnoreCase(title)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // Libération du thread
+    @Override
+    protected void onDestroy() {
+        executor.shutdownNow();
+        super.onDestroy();
     }
 }

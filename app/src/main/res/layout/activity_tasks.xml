@@ -48,6 +48,23 @@
             android:layout_weight="1"
             android:background="@drawable/bg_card" />
     </LinearLayout>
+    <Button
+        android:id="@+id/btnImportTasks"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginBottom="8dp"
+        android:text="Importer des tâches"
+        android:backgroundTint="@color/primary"
+        android:textColor="@color/white" />
+
+    <ProgressBar
+        android:id="@+id/progressImport"
+        android:layout_width="40dp"
+        android:layout_height="40dp"
+        android:layout_gravity="center"
+        android:visibility="gone"
+        android:layout_margin="8dp" />
 
     <!-- ListView des tâches -->
     <ListView
