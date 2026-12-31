@@ -6,4 +6,7 @@
     <item
         android:id="@+id/action_reset"
         android:title="Réinitialiser" />
+    <item
+        android:id="@+id/action_delete"
+        android:title="Supprimer la tâche" />
 </menu>

@@ -57,6 +57,19 @@
         android:divider="@color/divider_subtle"
         android:dividerHeight="1dp" />
 
+    <!-- Message affiché lorsqu'aucune tâche ne correspond -->
+    <TextView
+        android:id="@+id/tvEmptyTasks"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="center"
+        android:padding="24dp"
+        android:text="Aucune tâche pour ce filtre.\nUtilisez le bouton ci-dessous pour ajouter une tâche."
+        android:textColor="@color/text_muted"
+        android:textSize="15sp"
+        android:visibility="gone" />
+
     <!-- Bouton pour ajouter avec DatePickerDialog -->
     <Button
         android:id="@+id/btnAddTaskWithDate"

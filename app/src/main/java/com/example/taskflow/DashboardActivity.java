@@ -21,10 +21,21 @@ public class DashboardActivity extends AppCompatActivity {
 
     private Button btnProjects, btnTasks;
     private Button btnProfile, btnLogout;
+    private SessionManager sessionManager;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        sessionManager = new SessionManager(this);
+        // Sécurité : si aucune session n'est active, redirection vers LoginActivity
+        if (!sessionManager.isLoggedIn()) {
+            Intent intent = new Intent(DashboardActivity.this, LoginActivity.class);
+            startActivity(intent);
+            finish();
+            return;
+        }
+
         setContentView(R.layout.activity_dashboard);
 
         // Liaison entre Java et XML
@@ -43,12 +54,10 @@ public class DashboardActivity extends AppCompatActivity {
         btnProfile = findViewById(R.id.btnProfile);
         btnLogout = findViewById(R.id.btnLogout);
 
-        // Récupération de l'email depuis LoginActivity
-        String email = getIntent().getStringExtra("email");
-
-        if (email != null && email.contains("@")) {
-            String username = email.split("@")[0];
-            txtWelcome.setText("Bonjour, " + username + " !");
+        // Affichage du nom réel de l'utilisateur depuis la session
+        String userName = sessionManager.getUserName();
+        if (userName != null && !userName.trim().isEmpty()) {
+            txtWelcome.setText("Bonjour, " + userName + " !");
         } else {
             txtWelcome.setText("Bonjour !");
         }
@@ -115,6 +124,8 @@ public class DashboardActivity extends AppCompatActivity {
     }
 
     private void logout() {
+        // Suppression de la session utilisateur dans SharedPreferences
+        sessionManager.clearSession();
 
         Intent intent = new Intent(
                 DashboardActivity.this,
