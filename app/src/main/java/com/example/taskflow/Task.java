@@ -1,38 +1,53 @@
-
 package com.example.taskflow;
 
 import java.io.Serializable;
-import java.util.UUID;
 
+/**
+ * Modèle représentant une tâche associée à un projet.
+ */
 public class Task implements Serializable {
 
-    private final String id;
+    private int id;
+    private int projectId;
     private String title;
-    private String status;
-    private String priority;
+    private String description;
+    private String status;   // "TODO", "DOING", "DONE"
+    private String priority; // "HIGH", "MEDIUM", "LOW"
     private String dueDate;
+    private String notes;
 
-    // Constructeur pour une nouvelle tâche
-    public Task(String title, String status,
-                String priority, String dueDate) {
-
-        this(UUID.randomUUID().toString(),
-                title, status, priority, dueDate);
-    }
-
-    // Constructeur pour une tâche sauvegardée
-    public Task(String id, String title, String status,
-                String priority, String dueDate) {
-
+    // Constructeur complet utilisé avec SQLite
+    public Task(int id, int projectId, String title, String description,
+                String status, String priority, String dueDate, String notes) {
         this.id = id;
+        this.projectId = projectId;
         this.title = title;
+        this.description = description;
         this.status = status;
         this.priority = priority;
         this.dueDate = dueDate;
+        this.notes = notes;
     }
 
-    public String getId() {
+    // Constructeur à 4 paramètres conservé pour ApiService et la création rapide
+    public Task(String title, String status, String priority, String dueDate) {
+        this(0, 0, title, "", status, priority, dueDate, "");
+    }
+
+    public int getId() {
         return id;
+    }
+
+    public void setId(int id) {
+        this.id = id;
+    }
+
+    public int getProjectId() {
+        return projectId;
+    }
+
+    public void setProjectId(int projectId) {
+        this.projectId = projectId;
     }
 
     public String getTitle() {
@@ -41,6 +56,14 @@ public class Task implements Serializable {
 
     public void setTitle(String title) {
         this.title = title;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
     }
 
     public String getStatus() {
@@ -67,9 +90,16 @@ public class Task implements Serializable {
         this.dueDate = dueDate;
     }
 
+    public String getNotes() {
+        return notes;
+    }
+
+    public void setNotes(String notes) {
+        this.notes = notes;
+    }
+
     @Override
     public String toString() {
-
         return "[" + status + "] " + title
                 + "\nPriorité : " + priority
                 + " | Échéance : " + dueDate;

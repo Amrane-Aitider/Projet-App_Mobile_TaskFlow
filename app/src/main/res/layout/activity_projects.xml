@@ -47,4 +47,17 @@
         android:divider="@color/divider_subtle"
         android:dividerHeight="1dp" />
 
+    <!-- Message affiché lorsqu'aucun projet n'existe -->
+    <TextView
+        android:id="@+id/tvEmptyProjects"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:gravity="center"
+        android:padding="24dp"
+        android:text="Aucun projet enregistré.\nAppuyez sur + Nouveau projet pour commencer."
+        android:textColor="@color/text_muted"
+        android:textSize="15sp"
+        android:visibility="gone" />
+
 </LinearLayout>

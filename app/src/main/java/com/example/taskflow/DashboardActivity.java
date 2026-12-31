@@ -1,7 +1,6 @@
 package com.example.taskflow;
 
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.widget.Button;
 import android.widget.ProgressBar;
@@ -11,11 +10,10 @@ import android.widget.Toast;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
-import org.json.JSONArray;
-import org.json.JSONException;
-import org.json.JSONObject;
-
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 public class DashboardActivity extends AppCompatActivity {
 
@@ -29,12 +27,22 @@ public class DashboardActivity extends AppCompatActivity {
     private Button btnProjects, btnTasks;
     private Button btnProfile, btnLogout;
 
-    private String email;
+    private SessionManager sessionManager;
+    private DatabaseHelper databaseHelper;
+    private int currentUserId;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-
         super.onCreate(savedInstanceState);
+
+        sessionManager = new SessionManager(this);
+        if (!sessionManager.isLoggedIn()) {
+            redirectToLogin();
+            return;
+        }
+        currentUserId = sessionManager.getUserId();
+        databaseHelper = new DatabaseHelper(this);
+
         setContentView(R.layout.activity_dashboard);
 
         txtWelcome = findViewById(R.id.txtWelcome);
@@ -52,32 +60,21 @@ public class DashboardActivity extends AppCompatActivity {
         btnProfile = findViewById(R.id.btnProfile);
         btnLogout = findViewById(R.id.btnLogout);
 
-        // Informations utilisateur
-        email = getIntent().getStringExtra("email");
-
-        if (email != null && email.contains("@")) {
-
-            String username = email.split("@")[0];
-
-            txtWelcome.setText("Bonjour, " + username + " !");
-
+        // Afficher le véritable nom de l'utilisateur connecté
+        String userName = sessionManager.getUserName();
+        if (userName != null && !userName.trim().isEmpty()) {
+            txtWelcome.setText("Bonjour, " + userName + " !");
         } else {
-
             txtWelcome.setText("Bonjour !");
         }
 
         // Navigation vers les projets
         btnProjects.setOnClickListener(v -> {
-
-            Intent intent = new Intent(
-                    DashboardActivity.this,
-                    ProjectsActivity.class
-            );
-
+            Intent intent = new Intent(DashboardActivity.this, ProjectsActivity.class);
             startActivity(intent);
         });
 
-        // Mes tâches
+        // Mes tâches (toutes les tâches SQLite de l'utilisateur connecté)
         btnTasks.setOnClickListener(v -> showAllTasks());
 
         // Mon profil
@@ -89,221 +86,108 @@ public class DashboardActivity extends AppCompatActivity {
 
     @Override
     protected void onResume() {
-
         super.onResume();
+        if (!sessionManager.isLoggedIn()) {
+            redirectToLogin();
+            return;
+        }
         loadStatistics();
     }
 
-    // Statistiques dynamiques
+    /**
+     * Calcule les statistiques exclusivement depuis SQLite pour l'utilisateur connecté.
+     */
     private void loadStatistics() {
+        List<Project> projects = databaseHelper.getProjectsByUser(currentUserId);
+        List<Task> tasks = databaseHelper.getAllTasksByUser(currentUserId);
 
-        SharedPreferences projectPrefs =
-                getSharedPreferences(
-                        "TaskFlowProjects", MODE_PRIVATE
-                );
-
-        SharedPreferences taskPrefs =
-                getSharedPreferences(
-                        "TaskFlowTasks", MODE_PRIVATE
-                );
-
-        int todo = 0;
+        int projectCount = projects.size();
         int doing = 0;
         int done = 0;
 
-        try {
-
-            String data = projectPrefs.getString(
-                    "projects_data", "[]"
-            );
-
-            JSONArray projectsArray = new JSONArray(data);
-
-            int projects = projectsArray.length();
-
-            for (int i = 0; i < projects; i++) {
-
-                JSONObject project =
-                        projectsArray.getJSONObject(i);
-
-                String projectName =
-                        project.getString("name");
-
-                String tasksData = taskPrefs.getString(
-                        "tasks_" + projectName, "[]"
-                );
-
-                JSONArray tasksArray =
-                        new JSONArray(tasksData);
-
-                for (int j = 0; j < tasksArray.length(); j++) {
-
-                    JSONObject task =
-                            tasksArray.getJSONObject(j);
-
-                    String status =
-                            task.optString("status", "TODO");
-
-                    switch (status) {
-
-                        case "TODO":
-                            todo++;
-                            break;
-
-                        case "DOING":
-                            doing++;
-                            break;
-
-                        case "DONE":
-                            done++;
-                            break;
-                    }
-                }
+        for (Task task : tasks) {
+            if ("DOING".equalsIgnoreCase(task.getStatus())) {
+                doing++;
+            } else if ("DONE".equalsIgnoreCase(task.getStatus())) {
+                done++;
             }
-
-            int totalTasks = todo + doing + done;
-
-            int progress = totalTasks > 0
-                    ? Math.round(done * 100f / totalTasks)
-                    : 0;
-
-            txtProjects.setText(String.valueOf(projects));
-
-            txtTotalTasks.setText(String.valueOf(totalTasks));
-
-            txtDoing.setText(String.valueOf(doing));
-
-            txtDone.setText(String.valueOf(done));
-
-            txtProgress.setText(progress + "%");
-
-            progressTasks.setMax(100);
-            progressTasks.setProgress(progress);
-
-            txtProgressDetails.setText(
-                    done + " tâches terminées sur " + totalTasks
-            );
-
-        } catch (JSONException e) {
-
-            Toast.makeText(this,
-                    "Erreur de chargement des statistiques",
-                    Toast.LENGTH_SHORT).show();
         }
+
+        int totalTasks = tasks.size();
+        int progress = totalTasks > 0
+                ? Math.round(done * 100f / totalTasks)
+                : 0;
+
+        txtProjects.setText(String.valueOf(projectCount));
+        txtTotalTasks.setText(String.valueOf(totalTasks));
+        txtDoing.setText(String.valueOf(doing));
+        txtDone.setText(String.valueOf(done));
+
+        txtProgress.setText(progress + "%");
+        progressTasks.setMax(100);
+        progressTasks.setProgress(progress);
+
+        txtProgressDetails.setText(done + " tâches terminées sur " + totalTasks);
     }
 
-    // Afficher toutes les tâches
+    /**
+     * Affiche toutes les tâches SQLite de l'utilisateur connecté et permet d'ouvrir leurs détails.
+     */
     private void showAllTasks() {
+        List<Project> projects = databaseHelper.getProjectsByUser(currentUserId);
+        Map<Integer, String> projectNames = new HashMap<>();
+        for (Project p : projects) {
+            projectNames.put(p.getId(), p.getName());
+        }
 
-        SharedPreferences projectPrefs =
-                getSharedPreferences(
-                        "TaskFlowProjects", MODE_PRIVATE
-                );
+        List<Task> tasks = databaseHelper.getAllTasksByUser(currentUserId);
+        if (tasks.isEmpty()) {
+            Toast.makeText(this, "Aucune tâche disponible", Toast.LENGTH_SHORT).show();
+            return;
+        }
 
-        SharedPreferences taskPrefs =
-                getSharedPreferences(
-                        "TaskFlowTasks", MODE_PRIVATE
-                );
-
-        ArrayList<String> taskList = new ArrayList<>();
+        ArrayList<String> taskLabels = new ArrayList<>();
         ArrayList<Intent> taskIntents = new ArrayList<>();
 
-        try {
+        for (Task task : tasks) {
+            String projectName = projectNames.get(task.getProjectId());
+            if (projectName == null) {
+                projectName = "Projet";
+            }
 
-            JSONArray projects = new JSONArray(
-                    projectPrefs.getString(
-                            "projects_data", "[]"
-                    )
+            taskLabels.add(
+                    task.getTitle() + "\n"
+                            + projectName + " | "
+                            + task.getStatus() + " | "
+                            + task.getPriority()
             );
 
-            for (int i = 0; i < projects.length(); i++) {
-
-                String projectName = projects
-                        .getJSONObject(i)
-                        .getString("name");
-
-                JSONArray tasks = new JSONArray(
-                        taskPrefs.getString(
-                                "tasks_" + projectName, "[]"
-                        )
-                );
-
-                for (int j = 0; j < tasks.length(); j++) {
-
-                    JSONObject task = tasks.getJSONObject(j);
-
-                    String title = task.optString("title");
-                    String status = task.optString("status");
-                    String priority = task.optString("priority");
-
-                    taskList.add(
-                            title + "\n"
-                                    + projectName + " | "
-                                    + status + " | "
-                                    + priority
-                    );
-
-                    Intent intent = new Intent(
-                            this, TaskDetailActivity.class
-                    );
-
-                    intent.putExtra("TASK_ID",
-                            task.optString("id"));
-
-                    intent.putExtra("TASK_TITLE", title);
-                    intent.putExtra("TASK_STATUS", status);
-                    intent.putExtra("TASK_PRIORITY", priority);
-
-                    intent.putExtra("TASK_DATE",
-                            task.optString("dueDate"));
-
-                    intent.putExtra("PROJECT_NAME", projectName);
-
-                    taskIntents.add(intent);
-                }
-            }
-
-            if (taskList.isEmpty()) {
-
-                Toast.makeText(this,
-                        "Aucune tâche disponible",
-                        Toast.LENGTH_SHORT).show();
-
-                return;
-            }
-
-            new AlertDialog.Builder(this)
-                    .setTitle("Mes tâches (" + taskList.size() + ")")
-                    .setItems(
-                            taskList.toArray(new String[0]),
-                            (dialog, which) ->
-                                    startActivity(taskIntents.get(which))
-                    )
-                    .setNegativeButton("Fermer", null)
-                    .show();
-
-        } catch (JSONException e) {
-
-            Toast.makeText(this,
-                    "Erreur de chargement des tâches",
-                    Toast.LENGTH_SHORT).show();
+            Intent intent = new Intent(this, TaskDetailActivity.class);
+            intent.putExtra("TASK_ID", task.getId());
+            intent.putExtra("PROJECT_NAME", projectName);
+            taskIntents.add(intent);
         }
+
+        new AlertDialog.Builder(this)
+                .setTitle("Mes tâches (" + taskLabels.size() + ")")
+                .setItems(
+                        taskLabels.toArray(new String[0]),
+                        (dialog, which) -> startActivity(taskIntents.get(which))
+                )
+                .setNegativeButton("Fermer", null)
+                .show();
     }
 
-    // Afficher le profil
+    /**
+     * Affiche le véritable nom, l'email et les statistiques du compte connecté.
+     */
     private void showProfile() {
-
-        String username = "Utilisateur";
-
-        if (email != null && email.contains("@")) {
-
-            username = email.split("@")[0];
-        }
+        String name = sessionManager.getUserName();
+        String email = sessionManager.getUserEmail();
 
         String profile =
-                "Nom : " + username
-                        + "\n\nEmail : "
-                        + (email != null ? email : "Non renseigné")
+                "Nom : " + (name != null && !name.isEmpty() ? name : "Non renseigné")
+                        + "\n\nEmail : " + (email != null && !email.isEmpty() ? email : "Non renseigné")
                         + "\n\nProjets : " + txtProjects.getText()
                         + "\n\nTâches : " + txtTotalTasks.getText()
                         + "\n\nProgression : " + txtProgress.getText();
@@ -315,28 +199,25 @@ public class DashboardActivity extends AppCompatActivity {
                 .show();
     }
 
-    // Déconnexion avec confirmation
+    /**
+     * Déconnexion avec confirmation et suppression de la session.
+     */
     private void logout() {
-
         new AlertDialog.Builder(this)
                 .setTitle("Déconnexion")
                 .setMessage("Voulez-vous vous déconnecter ?")
                 .setPositiveButton("Oui", (dialog, which) -> {
-
-                    Intent intent = new Intent(
-                            DashboardActivity.this,
-                            LoginActivity.class
-                    );
-
-                    intent.setFlags(
-                            Intent.FLAG_ACTIVITY_NEW_TASK
-                                    | Intent.FLAG_ACTIVITY_CLEAR_TASK
-                    );
-
-                    startActivity(intent);
-                    finish();
+                    sessionManager.clearSession();
+                    redirectToLogin();
                 })
                 .setNegativeButton("Annuler", null)
                 .show();
+    }
+
+    private void redirectToLogin() {
+        Intent intent = new Intent(DashboardActivity.this, LoginActivity.class);
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        startActivity(intent);
+        finish();
     }
 }

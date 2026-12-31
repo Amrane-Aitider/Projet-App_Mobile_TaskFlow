@@ -1,52 +1,54 @@
 package com.example.taskflow;
 
-import  android.os.Bundle;
-import  android.os.Bundle;
-import  android.util.Patterns;
-import  android.widget.Button;
-import  android.widget.EditText;
-import  android.widget.TextView;
-import  android.widget.Toast;
 import android.content.Intent;
+import android.os.Bundle;
+import android.util.Patterns;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
-import java.util.Set;
+import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public class LoginActivity extends AppCompatActivity {
 
-    private EditText editEmail,  editPassword;
+    private EditText editEmail, editPassword;
     private Button btnLogin;
     private TextView txtRegister;
- @Override
-    protected void onCreate(Bundle saveInstanceState){
+    private DatabaseHelper databaseHelper;
+    private SessionManager sessionManager;
+    private final ExecutorService executorService = Executors.newSingleThreadExecutor();
 
-      super.onCreate(saveInstanceState);
-      setContentView(R.layout.activity_login);
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_login);
 
-      editEmail = findViewById(R.id.editEmail);
-      editPassword = findViewById(R.id.editPassword);
-      btnLogin = findViewById(R.id.btnLogin);
-      txtRegister = findViewById(R.id.txtRegister);
+        databaseHelper = new DatabaseHelper(this);
+        sessionManager = new SessionManager(this);
 
+        editEmail = findViewById(R.id.editEmail);
+        editPassword = findViewById(R.id.editPassword);
+        btnLogin = findViewById(R.id.btnLogin);
+        txtRegister = findViewById(R.id.txtRegister);
 
-      btnLogin.setOnClickListener(v -> login());
+        btnLogin.setOnClickListener(v -> login());
 
-
-     txtRegister.setOnClickListener(v -> {
-         Intent intent = new Intent(
-                 LoginActivity.this,
-                 RegisterActivity.class
-         );
-
-         startActivity(intent);
-     });
- }
-
+        txtRegister.setOnClickListener(v -> {
+            Intent intent = new Intent(
+                    LoginActivity.this,
+                    RegisterActivity.class
+            );
+            startActivity(intent);
+        });
+    }
 
     private void login() {
-
-        String email = editEmail.getText().toString().trim();
+        String email = editEmail.getText().toString().trim().toLowerCase(Locale.ROOT);
         String password = editPassword.getText().toString();
 
         if (email.isEmpty()) {
@@ -72,27 +74,43 @@ public class LoginActivity extends AppCompatActivity {
             return;
         }
 
-        // Authentification temporaire pour les tests
-        if (email.equals("test@taskflow.com")
-                && password.equals("123456")) {
+        btnLogin.setEnabled(false);
 
-            Toast.makeText(this,
-                    "Connexion réussie !",
-                    Toast.LENGTH_SHORT).show();
-            Intent intent = new Intent(
-                    LoginActivity.this,
-                    DashboardActivity.class
-            );
-            intent.putExtra("email", email);
-            startActivity(intent);
-            finish();
+        executorService.execute(() -> {
+            User user = databaseHelper.getUserByEmail(email);
+            boolean isValid = user != null && PasswordUtils.verifyPassword(password, user.getPasswordHash());
 
-        } else {
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+                btnLogin.setEnabled(true);
 
-            Toast.makeText(this,
-                    "Email ou mot de passe incorrect",
-                    Toast.LENGTH_SHORT).show();
-        }
+                if (isValid) {
+                    sessionManager.createSession(user);
+
+                    Toast.makeText(this,
+                            "Connexion réussie !",
+                            Toast.LENGTH_SHORT).show();
+
+                    Intent intent = new Intent(
+                            LoginActivity.this,
+                            DashboardActivity.class
+                    );
+                    startActivity(intent);
+                    finish();
+                } else {
+                    Toast.makeText(this,
+                            "Email ou mot de passe incorrect",
+                            Toast.LENGTH_SHORT).show();
+                }
+            });
+        });
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        executorService.shutdown();
     }
 }
-

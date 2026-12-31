@@ -1,101 +1,97 @@
-
 package com.example.taskflow;
 
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.Color;
 import android.os.Bundle;
+import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuItem;
-import android.widget.ArrayAdapter;
-import android.widget.ListView;
-import android.widget.Toast;
-import android.widget.EditText;
-import android.widget.Button;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ArrayAdapter;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.ListView;
 import android.widget.TextView;
-import android.graphics.Color;
+import android.widget.Toast;
+
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
+
 import org.json.JSONArray;
-import org.json.JSONObject;
 import org.json.JSONException;
+import org.json.JSONObject;
+
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.List;
 
 public class ProjectsActivity extends AppCompatActivity {
 
     private ListView listViewProjects;
-    private ArrayList<String> projectList;
-    private ArrayAdapter<String> adapter;
+    private TextView tvEmptyProjects;
+    private ArrayList<Project> projectList;
+    private ArrayAdapter<Project> adapter;
 
-    // Membres associés à chaque projet
-    private HashMap<String, ArrayList<String>> projectMembers;
-
-    // Stockage local permanent
-    private SharedPreferences preferences;
+    private DatabaseHelper databaseHelper;
+    private SessionManager sessionManager;
+    private int currentUserId;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        sessionManager = new SessionManager(this);
+        if (!sessionManager.isLoggedIn()) {
+            redirectToLogin();
+            return;
+        }
+        currentUserId = sessionManager.getUserId();
+        databaseHelper = new DatabaseHelper(this);
+
         setContentView(R.layout.activity_projects);
 
         // 1. Configuration de la Toolbar
         Toolbar toolbar = findViewById(R.id.toolbar);
         setSupportActionBar(toolbar);
-
         if (getSupportActionBar() != null) {
             getSupportActionBar().setDisplayHomeAsUpEnabled(true);
             getSupportActionBar().setTitle("Mes projets");
         }
-
         toolbar.setNavigationOnClickListener(v -> finish());
 
-        // 2. Initialisation
+        // 2. Initialisation de la liste avec cartes personnalisées (design Zakaria)
         listViewProjects = findViewById(R.id.listViewProjects);
+        tvEmptyProjects = findViewById(R.id.tvEmptyProjects);
+        listViewProjects.setEmptyView(tvEmptyProjects);
 
         projectList = new ArrayList<>();
-        projectMembers = new HashMap<>();
-
-        preferences = getSharedPreferences(
-                "TaskFlowProjects", MODE_PRIVATE
-        );
-
-        // Charger les données sauvegardées
-        loadData();
-
-        // 3. Configuration de la liste
-        adapter = new ArrayAdapter<String>(
-                this, R.layout.item_card, projectList
-        ) {
+        adapter = new ArrayAdapter<Project>(this, R.layout.item_card, projectList) {
             @Override
-            public View getView(int position,
-                                View convertView,
-                                ViewGroup parent) {
-
+            public View getView(int position, View convertView, ViewGroup parent) {
                 if (convertView == null) {
-                    convertView = getLayoutInflater().inflate(
-                            R.layout.item_card, parent, false
-                    );
+                    convertView = getLayoutInflater().inflate(R.layout.item_card, parent, false);
                 }
 
                 TextView title = convertView.findViewById(R.id.itemTitle);
                 TextView status = convertView.findViewById(R.id.itemStatus);
                 TextView details = convertView.findViewById(R.id.itemDetails);
 
-                String project = getItem(position);
+                Project project = getItem(position);
+                if (project != null) {
+                    int count = databaseHelper.getMemberCountByProject(project.getId(), currentUserId);
+                    title.setText(project.getName());
+                    status.setText(count + (count == 1 ? " membre" : " membres"));
+                    status.setTextColor(Color.parseColor("#2563EB"));
 
-                ArrayList<String> members = projectMembers.get(project);
-
-                int count = members != null ? members.size() : 0;
-
-                title.setText(project);
-
-                status.setText(count + (count == 1 ? " membre" : " membres"));
-                status.setTextColor(Color.parseColor("#2563EB"));
-
-                details.setText("Appui long pour gérer le projet");
+                    String desc = project.getDescription();
+                    if (desc != null && !desc.trim().isEmpty()) {
+                        details.setText(desc + "\nAppui long pour gérer le projet");
+                    } else {
+                        details.setText("Appui long pour gérer le projet");
+                    }
+                }
 
                 return convertView;
             }
@@ -106,62 +102,64 @@ public class ProjectsActivity extends AppCompatActivity {
         listViewProjects.setBackgroundColor(Color.parseColor("#F1F5F9"));
         listViewProjects.setAdapter(adapter);
 
-        // 4. Bouton Ajouter
+        // 3. Bouton Ajouter
         Button btnAddProject = findViewById(R.id.btnAddProject);
+        btnAddProject.setOnClickListener(v -> showProjectFormDialog(null));
 
-        btnAddProject.setOnClickListener(v ->
-                showAddProjectDialog()
-        );
+        // 4. Clic simple : ouvrir les tâches du projet avec PROJECT_ID et PROJECT_NAME
+        listViewProjects.setOnItemClickListener((parent, view, position, id) -> {
+            Project selectedProject = projectList.get(position);
+            Intent intent = new Intent(ProjectsActivity.this, TasksActivity.class);
+            intent.putExtra("PROJECT_ID", selectedProject.getId());
+            intent.putExtra("PROJECT_NAME", selectedProject.getName());
+            startActivity(intent);
+        });
 
-        // 5. Clic simple : afficher les tâches
-        listViewProjects.setOnItemClickListener(
-                (parent, view, position, id) -> {
+        // 5. Clic long : gérer le projet (Modifier / Membres / Supprimer)
+        listViewProjects.setOnItemLongClickListener((parent, view, position, id) -> {
+            Project selectedProject = projectList.get(position);
+            String[] options = {
+                    "Modifier le projet",
+                    "Gérer les membres",
+                    "Supprimer le projet"
+            };
 
-                    String selectedProject = projectList.get(position);
+            new AlertDialog.Builder(this)
+                    .setTitle(selectedProject.getName())
+                    .setItems(options, (dialog, which) -> {
+                        if (which == 0) {
+                            showProjectFormDialog(selectedProject);
+                        } else if (which == 1) {
+                            showMembersDialog(selectedProject);
+                        } else if (which == 2) {
+                            showDeleteProjectDialog(selectedProject);
+                        }
+                    })
+                    .show();
 
-                    Intent intent = new Intent(
-                            ProjectsActivity.this,
-                            TasksActivity.class
-                    );
+            return true;
+        });
 
-                    intent.putExtra("PROJECT_NAME", selectedProject);
+        loadProjects();
+    }
 
-                    startActivity(intent);
-                });
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (!sessionManager.isLoggedIn()) {
+            redirectToLogin();
+            return;
+        }
+        loadProjects();
+    }
 
-        // 6. Clic long : gérer le projet
-        listViewProjects.setOnItemLongClickListener(
-                (parent, view, position, id) -> {
-
-                    String[] options = {
-                            "Modifier le projet",
-                            "Gérer les membres",
-                            "Supprimer le projet"
-                    };
-
-                    new AlertDialog.Builder(this)
-                            .setTitle(projectList.get(position))
-                            .setItems(options, (dialog, which) -> {
-
-                                if (which == 0) {
-
-                                    showEditProjectDialog(position);
-
-                                } else if (which == 1) {
-
-                                    showMembersDialog(
-                                            projectList.get(position)
-                                    );
-
-                                } else if (which == 2) {
-
-                                    showDeleteProjectDialog(position);
-                                }
-                            })
-                            .show();
-
-                    return true;
-                });
+    /**
+     * Charge les projets de l'utilisateur connecté depuis SQLite.
+     */
+    private void loadProjects() {
+        projectList.clear();
+        projectList.addAll(databaseHelper.getProjectsByUser(currentUserId));
+        adapter.notifyDataSetChanged();
     }
 
     // =====================================
@@ -170,254 +168,154 @@ public class ProjectsActivity extends AppCompatActivity {
 
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
-
         getMenuInflater().inflate(R.menu.menu_projects, menu);
-
         return true;
     }
 
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
-
-        if (item.getItemId() == R.id.action_add) {
-
-            showAddProjectDialog();
-
+        int itemId = item.getItemId();
+        if (itemId == R.id.action_add) {
+            showProjectFormDialog(null);
             return true;
-
-        } else if (item.getItemId() == R.id.action_about) {
-
+        } else if (itemId == R.id.action_import_legacy) {
+            promptLegacyRecovery();
+            return true;
+        } else if (itemId == R.id.action_about) {
             new AlertDialog.Builder(this)
                     .setTitle("À propos")
-                    .setMessage(
-                            "TaskFlow v1.0\nApplication de gestion de projets et tâches."
-                    )
+                    .setMessage("TaskFlow v1.0\nApplication de gestion de projets et tâches.")
                     .setPositiveButton("OK", null)
                     .show();
-
             return true;
         }
-
         return super.onOptionsItemSelected(item);
     }
 
     // =====================================
-    // AJOUTER UN PROJET
+    // CRÉER / MODIFIER UN PROJET (SQLite)
     // =====================================
 
-    private void showAddProjectDialog() {
+    private void showProjectFormDialog(Project projectToEdit) {
+        boolean isEdit = projectToEdit != null;
+        View dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_project, null);
+        EditText etName = dialogView.findViewById(R.id.etProjectName);
+        EditText etDescription = dialogView.findViewById(R.id.etProjectDescription);
 
-        EditText input = new EditText(this);
-        input.setHint("Nom du projet");
-        input.setSingleLine(true);
+        if (isEdit) {
+            etName.setText(projectToEdit.getName());
+            etDescription.setText(projectToEdit.getDescription());
+        }
 
         AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("Nouveau projet")
-                .setView(input)
-                .setPositiveButton("Ajouter", null)
+                .setTitle(isEdit ? "Modifier le projet" : "Nouveau projet")
+                .setView(dialogView)
+                .setPositiveButton(isEdit ? "Enregistrer" : "Ajouter", null)
                 .setNegativeButton("Annuler", null)
                 .create();
 
         dialog.show();
 
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-                .setOnClickListener(v -> {
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String name = etName.getText().toString().trim();
+            String description = etDescription.getText().toString().trim();
 
-                    String name = input.getText().toString().trim();
+            if (name.isEmpty()) {
+                etName.setError("Le nom est obligatoire");
+                etName.requestFocus();
+                return;
+            }
 
-                    if (name.isEmpty()) {
-                        input.setError("Le nom est obligatoire");
-                        return;
-                    }
+            int excludeId = isEdit ? projectToEdit.getId() : -1;
+            if (databaseHelper.isProjectNameExists(currentUserId, name, excludeId)) {
+                etName.setError("Ce projet existe déjà");
+                etName.requestFocus();
+                return;
+            }
 
-                    if (projectList.contains(name)) {
-                        input.setError("Ce projet existe déjà");
-                        return;
-                    }
-
-                    // Ajouter le projet
-                    projectList.add(name);
-
-                    // Créer une liste vide de membres
-                    projectMembers.put(name, new ArrayList<>());
-
-                    // Sauvegarder
-                    saveData();
-
-                    adapter.notifyDataSetChanged();
-
-                    Toast.makeText(
-                            this,
-                            "Projet ajouté !",
-                            Toast.LENGTH_SHORT
-                    ).show();
-
+            if (isEdit) {
+                projectToEdit.setName(name);
+                projectToEdit.setDescription(description);
+                boolean updated = databaseHelper.updateProject(projectToEdit, currentUserId);
+                if (updated) {
+                    Toast.makeText(this, "Projet modifié !", Toast.LENGTH_SHORT).show();
+                    loadProjects();
                     dialog.dismiss();
-                });
+                } else {
+                    Toast.makeText(this, "Impossible de modifier ce projet", Toast.LENGTH_SHORT).show();
+                }
+            } else {
+                Project newProject = new Project(currentUserId, name, description);
+                long insertedId = databaseHelper.insertProject(newProject);
+                if (insertedId != -1) {
+                    Toast.makeText(this, "Projet ajouté !", Toast.LENGTH_SHORT).show();
+                    loadProjects();
+                    dialog.dismiss();
+                } else {
+                    Toast.makeText(this, "Erreur lors de l'ajout du projet", Toast.LENGTH_SHORT).show();
+                }
+            }
+        });
     }
 
     // =====================================
-    // MODIFIER UN PROJET
+    // SUPPRIMER UN PROJET (SQLite + rappels)
     // =====================================
 
-    private void showEditProjectDialog(int position) {
-
-        String oldName = projectList.get(position);
-
-        EditText input = new EditText(this);
-        input.setText(oldName);
-        input.setSingleLine(true);
-
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("Modifier le projet")
-                .setView(input)
-                .setPositiveButton("Enregistrer", null)
-                .setNegativeButton("Annuler", null)
-                .create();
-
-        dialog.show();
-
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-                .setOnClickListener(v -> {
-
-                    String newName = input.getText().toString().trim();
-
-                    if (newName.isEmpty()) {
-                        input.setError("Le nom est obligatoire");
-                        return;
-                    }
-
-                    if (!newName.equals(oldName)
-                            && projectList.contains(newName)) {
-
-                        input.setError("Ce projet existe déjà");
-                        return;
-                    }
-
-                    // Conserver les membres du projet
-                    ArrayList<String> members =
-                            projectMembers.get(oldName);
-
-                    projectMembers.remove(oldName);
-
-                    if (members == null) {
-                        members = new ArrayList<>();
-                    }
-
-                    projectMembers.put(newName, members);
-
-                    // Modifier le nom
-                    projectList.set(position, newName);
-
-                    saveData();
-
-                    adapter.notifyDataSetChanged();
-
-                    Toast.makeText(
-                            this,
-                            "Projet modifié !",
-                            Toast.LENGTH_SHORT
-                    ).show();
-
-                    dialog.dismiss();
-                });
-    }
-
-    // =====================================
-    // SUPPRIMER UN PROJET
-    // =====================================
-
-    private void showDeleteProjectDialog(int position) {
-
-        String projectName = projectList.get(position);
-
+    private void showDeleteProjectDialog(Project project) {
         new AlertDialog.Builder(this)
                 .setTitle("Supprimer le projet")
-                .setMessage(
-                        "Voulez-vous vraiment supprimer "
-                                + projectName + " ?"
-                )
+                .setMessage("Voulez-vous vraiment supprimer \"" + project.getName()
+                        + "\" ?\nToutes les tâches, commentaires et membres associés seront également supprimés.")
                 .setNegativeButton("Annuler", null)
                 .setPositiveButton("Supprimer", (dialog, which) -> {
+                    // Annuler d'abord les rappels des tâches de ce projet
+                    List<Task> projectTasks = databaseHelper.getTasksByProject(project.getId(), currentUserId);
+                    for (Task t : projectTasks) {
+                        ReminderHelper.cancelReminder(this, t.getId());
+                    }
 
-                    // Supprimer le projet
-                    projectList.remove(position);
-
-                    // Supprimer ses membres associés
-                    projectMembers.remove(projectName);
-
-                    saveData();
-
-                    adapter.notifyDataSetChanged();
-
-                    Toast.makeText(
-                            this,
-                            "Projet supprimé !",
-                            Toast.LENGTH_SHORT
-                    ).show();
+                    boolean deleted = databaseHelper.deleteProject(project.getId(), currentUserId);
+                    if (deleted) {
+                        Toast.makeText(this, "Projet supprimé !", Toast.LENGTH_SHORT).show();
+                        loadProjects();
+                    } else {
+                        Toast.makeText(this, "Erreur lors de la suppression", Toast.LENGTH_SHORT).show();
+                    }
                 })
                 .show();
     }
 
     // =====================================
-    // AFFICHER LES MEMBRES
+    // GESTION DES MEMBRES (SQLite)
     // =====================================
 
-    private void showMembersDialog(String projectName) {
+    private void showMembersDialog(Project project) {
+        List<Member> members = databaseHelper.getMembersByProject(project.getId(), currentUserId);
 
-        if (!projectMembers.containsKey(projectName)) {
-            projectMembers.put(
-                    projectName,
-                    new ArrayList<>()
-            );
-        }
-
-        ArrayList<String> members =
-                projectMembers.get(projectName);
-
-        AlertDialog.Builder builder =
-                new AlertDialog.Builder(this);
-
-        builder.setTitle("Membres : " + projectName);
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        builder.setTitle("Membres : " + project.getName());
 
         if (members.isEmpty()) {
-
-            builder.setMessage(
-                    "Aucun membre dans ce projet."
-            );
-
+            builder.setMessage("Aucun membre dans ce projet.");
         } else {
-
-            String[] memberArray =
-                    members.toArray(new String[0]);
-
-            // Cliquer sur un membre pour le retirer
-            builder.setItems(memberArray, (dialog, position) -> {
-
-                showDeleteMemberDialog(
-                        projectName,
-                        position
-                );
-            });
+            String[] memberNames = new String[members.size()];
+            for (int i = 0; i < members.size(); i++) {
+                memberNames[i] = members.get(i).getName();
+            }
+            builder.setItems(memberNames, (dialog, position) ->
+                    showDeleteMemberDialog(project, members.get(position))
+            );
         }
 
-        builder.setPositiveButton(
-                "Ajouter un membre",
-                (dialog, which) ->
-                        showAddMemberDialog(projectName)
+        builder.setPositiveButton("Ajouter un membre", (dialog, which) ->
+                showAddMemberDialog(project)
         );
-
         builder.setNegativeButton("Fermer", null);
-
         builder.show();
     }
 
-    // =====================================
-    // AJOUTER UN MEMBRE
-    // =====================================
-
-    private void showAddMemberDialog(String projectName) {
-
+    private void showAddMemberDialog(Project project) {
         EditText input = new EditText(this);
         input.setHint("Nom du membre");
         input.setSingleLine(true);
@@ -426,242 +324,150 @@ public class ProjectsActivity extends AppCompatActivity {
                 .setTitle("Ajouter un membre")
                 .setView(input)
                 .setPositiveButton("Ajouter", null)
-                .setNegativeButton("Annuler", (d, w) ->
-                        showMembersDialog(projectName)
-                )
+                .setNegativeButton("Annuler", (d, w) -> showMembersDialog(project))
                 .create();
 
         dialog.show();
 
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-                .setOnClickListener(v -> {
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String memberName = input.getText().toString().trim();
+            if (memberName.isEmpty()) {
+                input.setError("Le nom est obligatoire");
+                return;
+            }
+            if (databaseHelper.isMemberExists(project.getId(), memberName, currentUserId)) {
+                input.setError("Ce membre existe déjà");
+                return;
+            }
 
-                    String memberName =
-                            input.getText().toString().trim();
-
-                    if (memberName.isEmpty()) {
-                        input.setError("Le nom est obligatoire");
-                        return;
-                    }
-
-                    ArrayList<String> members =
-                            projectMembers.get(projectName);
-
-                    if (members.contains(memberName)) {
-                        input.setError("Ce membre existe déjà");
-                        return;
-                    }
-
-                    members.add(memberName);
-                    adapter.notifyDataSetChanged();
-
-                    saveData();
-
-                    Toast.makeText(
-                            this,
-                            "Membre ajouté !",
-                            Toast.LENGTH_SHORT
-                    ).show();
-
-                    dialog.dismiss();
-
-                    // Réafficher la liste des membres
-                    showMembersDialog(projectName);
-                });
+            long id = databaseHelper.insertMember(project.getId(), memberName, currentUserId);
+            if (id != -1) {
+                Toast.makeText(this, "Membre ajouté !", Toast.LENGTH_SHORT).show();
+                loadProjects();
+                dialog.dismiss();
+                showMembersDialog(project);
+            } else {
+                Toast.makeText(this, "Erreur lors de l'ajout du membre", Toast.LENGTH_SHORT).show();
+            }
+        });
     }
 
-    // =====================================
-    // SUPPRIMER UN MEMBRE
-    // =====================================
-
-    private void showDeleteMemberDialog(
-            String projectName,
-            int position
-    ) {
-
-        ArrayList<String> members =
-                projectMembers.get(projectName);
-
-        String memberName = members.get(position);
-
+    private void showDeleteMemberDialog(Project project, Member member) {
         new AlertDialog.Builder(this)
                 .setTitle("Retirer le membre")
-                .setMessage(
-                        "Voulez-vous retirer "
-                                + memberName + " de ce projet ?"
-                )
-                .setNegativeButton("Annuler", (dialog, which) ->
-                        showMembersDialog(projectName)
-                )
+                .setMessage("Voulez-vous retirer " + member.getName() + " de ce projet ?")
+                .setNegativeButton("Annuler", (dialog, which) -> showMembersDialog(project))
                 .setPositiveButton("Retirer", (dialog, which) -> {
-
-                    members.remove(position);
-                    adapter.notifyDataSetChanged();
-
-                    saveData();
-
-                    Toast.makeText(
-                            this,
-                            "Membre retiré !",
-                            Toast.LENGTH_SHORT
-                    ).show();
-
-                    showMembersDialog(projectName);
+                    boolean deleted = databaseHelper.deleteMember(member.getId(), currentUserId);
+                    if (deleted) {
+                        Toast.makeText(this, "Membre retiré !", Toast.LENGTH_SHORT).show();
+                        loadProjects();
+                    } else {
+                        Toast.makeText(this, "Erreur lors du retrait", Toast.LENGTH_SHORT).show();
+                    }
+                    showMembersDialog(project);
                 })
                 .show();
     }
 
     // =====================================
-    // SAUVEGARDER LES DONNÉES
+    // RÉCUPÉRATION VOLONTAIRE DES ANCIENNES DONNÉES SHAREDPREFERENCES
     // =====================================
 
-    private void saveData() {
-
-        try {
-
-            JSONArray projectsJson = new JSONArray();
-
-            for (String projectName : projectList) {
-
-                JSONObject projectObject =
-                        new JSONObject();
-
-                projectObject.put("name", projectName);
-
-                JSONArray membersJson = new JSONArray();
-
-                ArrayList<String> members =
-                        projectMembers.get(projectName);
-
-                if (members != null) {
-
-                    for (String member : members) {
-                        membersJson.put(member);
-                    }
-                }
-
-                projectObject.put("members", membersJson);
-
-                projectsJson.put(projectObject);
-            }
-
-            preferences.edit()
-                    .putString(
-                            "projects_data",
-                            projectsJson.toString()
-                    )
-                    .apply();
-
-        } catch (JSONException e) {
-
-            Toast.makeText(
-                    this,
-                    "Erreur de sauvegarde",
-                    Toast.LENGTH_SHORT
-            ).show();
-        }
-    }
-
-    // =====================================
-    // CHARGER LES DONNÉES
-    // =====================================
-
-    private void loadData() {
-
-        String savedData = preferences.getString(
-                "projects_data",
-                null
-        );
-
-        projectList.clear();
-        projectMembers.clear();
-
-        // Premier lancement de l'application
-        if (savedData == null) {
-
-            createDefaultProjects();
-
-            saveData();
-
+    private void promptLegacyRecovery() {
+        SharedPreferences legacyProjects = getSharedPreferences("TaskFlowProjects", MODE_PRIVATE);
+        String rawProjects = legacyProjects.getString("projects_data", null);
+        if (rawProjects == null || rawProjects.trim().isEmpty() || "[]".equals(rawProjects.trim())) {
+            Toast.makeText(this, "Aucune ancienne donnée SharedPreferences à récupérer.", Toast.LENGTH_SHORT).show();
             return;
         }
 
+        new AlertDialog.Builder(this)
+                .setTitle("Récupérer anciennes données")
+                .setMessage("Des projets locaux de l'ancienne version ont été trouvés.\n"
+                        + "Comme ils ne sont liés à aucun compte, souhaitez-vous les importer dans votre compte actuel ("
+                        + sessionManager.getUserEmail() + ") ?")
+                .setPositiveButton("Importer dans mon compte", (dialog, which) -> importLegacySharedPreferences(rawProjects))
+                .setNegativeButton("Annuler", null)
+                .show();
+    }
+
+    private void importLegacySharedPreferences(String rawProjects) {
+        SharedPreferences legacyTasks = getSharedPreferences("TaskFlowTasks", MODE_PRIVATE);
+        SharedPreferences legacyComments = getSharedPreferences("TaskFlowComments", MODE_PRIVATE);
+        int importedProjects = 0;
+
         try {
-
-            JSONArray projectsJson =
-                    new JSONArray(savedData);
-
+            JSONArray projectsJson = new JSONArray(rawProjects);
             for (int i = 0; i < projectsJson.length(); i++) {
-
-                JSONObject projectObject =
-                        projectsJson.getJSONObject(i);
-
-                String projectName =
-                        projectObject.getString("name");
-
-                projectList.add(projectName);
-
-                ArrayList<String> members =
-                        new ArrayList<>();
-
-                JSONArray membersJson =
-                        projectObject.getJSONArray("members");
-
-                for (int j = 0; j < membersJson.length(); j++) {
-
-                    members.add(
-                            membersJson.getString(j)
-                    );
+                JSONObject projObj = projectsJson.getJSONObject(i);
+                String projName = projObj.optString("name", "").trim();
+                if (projName.isEmpty() || databaseHelper.isProjectNameExists(currentUserId, projName, -1)) {
+                    continue;
                 }
 
-                projectMembers.put(projectName, members);
+                long newProjectId = databaseHelper.insertProject(new Project(currentUserId, projName, ""));
+                if (newProjectId == -1) {
+                    continue;
+                }
+                importedProjects++;
+
+                JSONArray membersJson = projObj.optJSONArray("members");
+                if (membersJson != null) {
+                    for (int m = 0; m < membersJson.length(); m++) {
+                        String memberName = membersJson.optString(m, "").trim();
+                        if (!memberName.isEmpty()) {
+                            databaseHelper.insertMember((int) newProjectId, memberName, currentUserId);
+                        }
+                    }
+                }
+
+                String rawTasks = legacyTasks.getString("tasks_" + projName, "[]");
+                JSONArray tasksJson = new JSONArray(rawTasks);
+                for (int t = 0; t < tasksJson.length(); t++) {
+                    JSONObject taskObj = tasksJson.getJSONObject(t);
+                    String title = taskObj.optString("title", "").trim();
+                    if (title.isEmpty()) {
+                        continue;
+                    }
+                    Task task = new Task(
+                            0,
+                            (int) newProjectId,
+                            title,
+                            "",
+                            taskObj.optString("status", "TODO"),
+                            taskObj.optString("priority", "MEDIUM"),
+                            taskObj.optString("dueDate", ""),
+                            ""
+                    );
+                    long newTaskId = databaseHelper.insertTask(task, currentUserId);
+                    if (newTaskId != -1) {
+                        String legacyTaskId = taskObj.optString("id", "");
+                        if (!legacyTaskId.isEmpty()) {
+                            String rawComments = legacyComments.getString("comments_" + legacyTaskId, "[]");
+                            JSONArray commentsJson = new JSONArray(rawComments);
+                            for (int c = 0; c < commentsJson.length(); c++) {
+                                String content = commentsJson.optString(c, "").trim();
+                                if (!content.isEmpty()) {
+                                    databaseHelper.insertComment((int) newTaskId, content, currentUserId);
+                                }
+                            }
+                        }
+                    }
+                }
             }
 
+            loadProjects();
+            Toast.makeText(this, importedProjects + " projet(s) récupéré(s) dans SQLite.", Toast.LENGTH_SHORT).show();
         } catch (JSONException e) {
-
-            projectList.clear();
-            projectMembers.clear();
-
-            createDefaultProjects();
-
-            Toast.makeText(
-                    this,
-                    "Erreur de chargement des données",
-                    Toast.LENGTH_SHORT
-            ).show();
+            Toast.makeText(this, "Erreur lors de la récupération des anciennes données.", Toast.LENGTH_SHORT).show();
         }
     }
 
-    // =====================================
-    // DONNÉES FICTIVES INITIALES
-    // =====================================
-
-    private void createDefaultProjects() {
-
-        String project1 = "1. Refonte Application Mobile";
-        String project2 = "2. Migration Cloud & Serveurs";
-        String project3 = "3. Intégration Moteur IA";
-
-        projectList.add(project1);
-        projectList.add(project2);
-        projectList.add(project3);
-
-        ArrayList<String> members1 = new ArrayList<>();
-
-        members1.add("Amrane");
-        members1.add("Membre 2");
-
-        projectMembers.put(project1, members1);
-
-        ArrayList<String> members2 = new ArrayList<>();
-
-        members2.add("Membre 3");
-
-        projectMembers.put(project2, members2);
-
-        projectMembers.put(
-                project3,
-                new ArrayList<>()
-        );
+    private void redirectToLogin() {
+        Intent intent = new Intent(ProjectsActivity.this, LoginActivity.class);
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        startActivity(intent);
+        finish();
     }
 }

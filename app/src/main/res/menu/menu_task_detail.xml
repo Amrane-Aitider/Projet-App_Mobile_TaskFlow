@@ -4,6 +4,15 @@
         android:id="@+id/action_share"
         android:title="Partager la tâche" />
     <item
+        android:id="@+id/action_schedule_reminder"
+        android:title="Programmer un rappel" />
+    <item
+        android:id="@+id/action_test_notification"
+        android:title="Tester la notification" />
+    <item
         android:id="@+id/action_reset"
-        android:title="Réinitialiser" />
+        android:title="Réinitialiser (TODO)" />
+    <item
+        android:id="@+id/action_delete"
+        android:title="Supprimer la tâche" />
 </menu>
