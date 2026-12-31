@@ -1,4 +1,4 @@
-
+<?xml version="1.0" encoding="utf-8"?>
 
 <ScrollView
     xmlns:android="http://schemas.android.com/apk/res/android"
@@ -6,134 +6,129 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:fillViewport="true"
-    android:background="#FFFFFF">
+    android:fitsSystemWindows="true"
+    android:background="#F1F5F9">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:gravity="center_vertical"
-        android:padding="28dp">
+        android:orientation="vertical">
 
-        <TextView
+        <!-- En-tête -->
+
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="TaskFlow"
-            android:textColor="#2563EB"
-            android:textSize="36sp"
-            android:textStyle="bold"
-            android:gravity="center"/>
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Organisez. Collaborez. Avancez."
-            android:textColor="#64748B"
+            android:orientation="vertical"
             android:gravity="center"
-            android:layout_marginTop="8dp"
-            android:layout_marginBottom="32dp"/>
+            android:background="@drawable/bg_dashboard_header"
+            android:padding="28dp">
 
-        <TextView
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="TaskFlow"
+                android:textColor="#FFFFFF"
+                android:textSize="34sp"
+                android:textStyle="bold"/>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Organisez. Collaborez. Avancez."
+                android:textColor="#DBEAFE"
+                android:textSize="14sp"
+                android:gravity="center"
+                android:layout_marginTop="8dp"/>
+
+        </LinearLayout>
+
+        <!-- Formulaire -->
+
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Créer un compte"
-            android:textSize="28sp"
-            android:textColor="#0F172A"
-            android:textStyle="bold"
-            android:layout_marginBottom="24dp"/>
+            android:orientation="vertical"
+            android:layout_margin="20dp"
+            android:padding="22dp"
+            android:elevation="4dp"
+            android:background="@drawable/bg_dashboard_card">
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Nom complet"
-            android:textColor="#334155"
-            android:textStyle="bold"/>
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Inscription"
+                android:textSize="28sp"
+                android:textStyle="bold"
+                android:textColor="#0F172A"/>
 
-        <EditText
-            android:id="@+id/editName"
-            android:layout_width="match_parent"
-            android:layout_height="56dp"
-            android:hint="Votre nom"
-            android:inputType="textPersonName"
-            android:textColor="#0F172A"
-            android:textColorHint="#94A3B8"
-            android:padding="12dp"
-            android:layout_marginBottom="16dp"/>
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Créez votre espace personnel."
+                android:textColor="#64748B"
+                android:textSize="15sp"
+                android:layout_marginTop="6dp"/>
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Adresse email"
-            android:textColor="#334155"
-            android:textStyle="bold"/>
+            <TextView
+                style="@style/AuthLabel"
+                android:labelFor="@id/editName"
+                android:text="Nom complet"/>
 
-        <EditText
-            android:id="@+id/editEmail"
-            android:layout_width="match_parent"
-            android:layout_height="56dp"
-            android:hint="exemple@email.com"
-            android:inputType="textEmailAddress"
-            android:textColor="#0F172A"
-            android:textColorHint="#94A3B8"
-            android:padding="12dp"
-            android:layout_marginBottom="16dp"/>
+            <EditText
+                android:id="@+id/editName"
+                style="@style/AuthInput"
+                android:hint="Votre nom complet"
+                android:inputType="textPersonName"
+                android:autofillHints="name"/>
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Mot de passe"
-            android:textColor="#334155"
-            android:textStyle="bold"/>
+            <TextView
+                style="@style/AuthLabel"
+                android:labelFor="@id/editEmail"
+                android:text="Adresse email"/>
 
-        <EditText
-            android:id="@+id/editPassword"
-            android:layout_width="match_parent"
-            android:layout_height="56dp"
-            android:hint="Votre mot de passe"
-            android:inputType="textPassword"
-            android:textColor="#0F172A"
-            android:textColorHint="#94A3B8"
-            android:padding="12dp"
-            android:layout_marginBottom="16dp"/>
+            <EditText
+                android:id="@+id/editEmail"
+                style="@style/AuthInput"
+                android:hint="exemple@email.com"
+                android:inputType="textEmailAddress"
+                android:autofillHints="emailAddress"/>
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Confirmer le mot de passe"
-            android:textColor="#334155"
-            android:textStyle="bold"/>
+            <TextView
+                style="@style/AuthLabel"
+                android:labelFor="@id/editPassword"
+                android:text="Mot de passe"/>
 
-        <EditText
-            android:id="@+id/editConfirmPassword"
-            android:layout_width="match_parent"
-            android:layout_height="56dp"
-            android:hint="Confirmez votre mot de passe"
-            android:inputType="textPassword"
-            android:textColor="#0F172A"
-            android:textColorHint="#94A3B8"
-            android:padding="12dp"
-            android:layout_marginBottom="24dp"/>
+            <EditText
+                android:id="@+id/editPassword"
+                style="@style/AuthInput"
+                android:hint="Minimum 6 caractères"
+                android:inputType="textPassword"
+                android:autofillHints="newPassword"/>
 
-        <Button
-            android:id="@+id/btnRegister"
-            android:layout_width="match_parent"
-            android:layout_height="56dp"
-            android:text="S'inscrire"
-            android:textAllCaps="false"
-            android:textSize="16sp"
-            android:textColor="#FFFFFF"
-            android:backgroundTint="#2563EB"/>
+            <TextView
+                style="@style/AuthLabel"
+                android:labelFor="@id/editConfirmPassword"
+                android:text="Confirmer le mot de passe"/>
 
-        <TextView
-            android:id="@+id/txtLogin"
-            android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:gravity="center"
-            android:text="Déjà un compte ? Se connecter"
-            android:textColor="#2563EB"
-            android:layout_marginTop="16dp"
-            android:clickable="true"
-            android:focusable="true"/>
+            <EditText
+                android:id="@+id/editConfirmPassword"
+                style="@style/AuthInput"
+                android:hint="Confirmez votre mot de passe"
+                android:inputType="textPassword"
+                android:autofillHints="newPassword"/>
+
+            <Button
+                android:id="@+id/btnRegister"
+                style="@style/AuthButton"
+                android:text="S'inscrire"/>
+
+            <TextView
+                android:id="@+id/txtLogin"
+                style="@style/AuthLink"
+                android:text="Déjà un compte ? Se connecter"/>
+
+        </LinearLayout>
 
     </LinearLayout>
 

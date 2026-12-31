@@ -11,15 +11,16 @@ import android.widget.ListView;
 import android.widget.Toast;
 import android.widget.EditText;
 import android.widget.Button;
-
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.TextView;
+import android.graphics.Color;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
-
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.json.JSONException;
-
 import java.util.ArrayList;
 import java.util.HashMap;
 
@@ -65,12 +66,44 @@ public class ProjectsActivity extends AppCompatActivity {
         loadData();
 
         // 3. Configuration de la liste
-        adapter = new ArrayAdapter<>(
-                this,
-                android.R.layout.simple_list_item_1,
-                projectList
-        );
+        adapter = new ArrayAdapter<String>(
+                this, R.layout.item_card, projectList
+        ) {
+            @Override
+            public View getView(int position,
+                                View convertView,
+                                ViewGroup parent) {
 
+                if (convertView == null) {
+                    convertView = getLayoutInflater().inflate(
+                            R.layout.item_card, parent, false
+                    );
+                }
+
+                TextView title = convertView.findViewById(R.id.itemTitle);
+                TextView status = convertView.findViewById(R.id.itemStatus);
+                TextView details = convertView.findViewById(R.id.itemDetails);
+
+                String project = getItem(position);
+
+                ArrayList<String> members = projectMembers.get(project);
+
+                int count = members != null ? members.size() : 0;
+
+                title.setText(project);
+
+                status.setText(count + (count == 1 ? " membre" : " membres"));
+                status.setTextColor(Color.parseColor("#2563EB"));
+
+                details.setText("Appui long pour gérer le projet");
+
+                return convertView;
+            }
+        };
+
+        listViewProjects.setDivider(null);
+        listViewProjects.setDividerHeight(0);
+        listViewProjects.setBackgroundColor(Color.parseColor("#F1F5F9"));
         listViewProjects.setAdapter(adapter);
 
         // 4. Bouton Ajouter
@@ -420,6 +453,7 @@ public class ProjectsActivity extends AppCompatActivity {
                     }
 
                     members.add(memberName);
+                    adapter.notifyDataSetChanged();
 
                     saveData();
 
@@ -462,6 +496,7 @@ public class ProjectsActivity extends AppCompatActivity {
                 .setPositiveButton("Retirer", (dialog, which) -> {
 
                     members.remove(position);
+                    adapter.notifyDataSetChanged();
 
                     saveData();
 

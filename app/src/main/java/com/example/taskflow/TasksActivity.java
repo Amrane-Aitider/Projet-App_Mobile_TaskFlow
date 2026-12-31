@@ -8,7 +8,7 @@ import android.os.Bundle;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.*;
-
+import android.graphics.Color;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
@@ -131,46 +131,80 @@ public class TasksActivity extends AppCompatActivity {
         // 5. Adapter personnalisé
 
         taskAdapter = new ArrayAdapter<Task>(
-                this,
-                android.R.layout.simple_list_item_1,
-                displayedTasks
+                this, R.layout.item_card, displayedTasks
         ) {
-
             @Override
-            public View getView(
-                    int position,
-                    View convertView,
-                    ViewGroup parent
-            ) {
+            public View getView(int position,
+                                View convertView,
+                                ViewGroup parent) {
 
-                View view = super.getView(
-                        position,
-                        convertView,
-                        parent
-                );
-
-                Task task = getItem(position);
-
-                TextView textView = view.findViewById(
-                        android.R.id.text1
-                );
-
-                if (task != null) {
-
-                    textView.setText(
-                            "[" + task.getStatus() + "] "
-                                    + task.getTitle()
-                                    + "\nPriorité : "
-                                    + task.getPriority()
-                                    + " | Échéance : "
-                                    + task.getDueDate()
+                if (convertView == null) {
+                    convertView = getLayoutInflater().inflate(
+                            R.layout.item_card, parent, false
                     );
                 }
 
-                return view;
+                TextView title = convertView.findViewById(R.id.itemTitle);
+                TextView status = convertView.findViewById(R.id.itemStatus);
+                TextView details = convertView.findViewById(R.id.itemDetails);
+
+                Task task = getItem(position);
+
+                if (task != null) {
+
+                    title.setText(task.getTitle());
+
+                    switch (task.getStatus()) {
+
+                        case "DONE":
+                            status.setText("● Terminée");
+                            status.setTextColor(Color.parseColor("#15803D"));
+                            break;
+
+                        case "DOING":
+                            status.setText("● En cours");
+                            status.setTextColor(Color.parseColor("#B45309"));
+                            break;
+
+                        default:
+                            status.setText("● À faire");
+                            status.setTextColor(Color.parseColor("#2563EB"));
+                            break;
+                    }
+
+                    String priority;
+
+                    switch (task.getPriority()) {
+
+                        case "HIGH":
+                            priority = "Haute";
+                            details.setTextColor(Color.parseColor("#DC2626"));
+                            break;
+
+                        case "MEDIUM":
+                            priority = "Moyenne";
+                            details.setTextColor(Color.parseColor("#B45309"));
+                            break;
+
+                        default:
+                            priority = "Basse";
+                            details.setTextColor(Color.parseColor("#64748B"));
+                            break;
+                    }
+
+                    details.setText(
+                            "Priorité : " + priority
+                                    + "  |  Échéance : " + task.getDueDate()
+                    );
+                }
+
+                return convertView;
             }
         };
 
+        listViewTasks.setDivider(null);
+        listViewTasks.setDividerHeight(0);
+        listViewTasks.setBackgroundColor(Color.parseColor("#F1F5F9"));
         listViewTasks.setAdapter(taskAdapter);
 
         btnImportTasks = findViewById(R.id.btnImportTasks);
