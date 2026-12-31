@@ -1075,8 +1075,19 @@ public class TasksActivity extends AppCompatActivity {
                     }
 
                     if (count > 0) {
+
                         saveTasks();
-                        refreshTasks();
+
+                        spinnerFilter.setSelection(0);
+
+                        displayedTasks.clear();
+                        displayedTasks.addAll(allTasks);
+
+                        taskAdapter.notifyDataSetChanged();
+
+                        listViewTasks.smoothScrollToPosition(
+                                displayedTasks.size() - 1
+                        );
                     }
 
                     Toast.makeText(this,

@@ -12,13 +12,14 @@
     <!-- Toolbar -->
 
     <androidx.appcompat.widget.Toolbar
-        android:id="@+id/toolbarTaskDetail"
-        android:layout_width="match_parent"
-        android:layout_height="?attr/actionBarSize"
-        android:background="#34465A"
-        android:theme="@style/ThemeOverlay.AppCompat.Dark.ActionBar"
-        app:title="Détails de la tâche"
-        app:titleTextColor="#FFFFFF" />
+    android:id="@+id/toolbarTaskDetail"
+    android:layout_width="match_parent"
+    android:layout_height="?attr/actionBarSize"
+    android:background="#34465A"
+    android:theme="@style/ThemeOverlay.AppCompat.Dark.ActionBar"
+    app:popupTheme="@style/ThemeOverlay.AppCompat.Light"
+    app:title="Détails de la tâche"
+    app:titleTextColor="#FFFFFF" />
 
     <!-- Informations de la tâche -->
 

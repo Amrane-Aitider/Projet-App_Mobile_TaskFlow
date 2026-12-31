@@ -11,7 +11,14 @@ import android.widget.EditText;
 import android.widget.ListView;
 import android.widget.TextView;
 import android.widget.Toast;
-
+import android.app.AlarmManager;
+import android.app.PendingIntent;
+import android.app.TimePickerDialog;
+import android.app.DatePickerDialog;
+import android.os.Build;
+import android.content.pm.PackageManager;
+import android.net.Uri;
+import java.util.Calendar;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
@@ -20,6 +27,8 @@ import org.json.JSONArray;
 import org.json.JSONException;
 
 import java.util.ArrayList;
+import android.content.Intent;
+import android.view.Menu;
 
 public class TaskDetailActivity extends AppCompatActivity {
 
@@ -400,5 +409,187 @@ public class TaskDetailActivity extends AppCompatActivity {
 
             tvEmptyComments.setVisibility(View.GONE);
         }
+    }
+
+
+    // Ajouter le menu de partage
+    @Override
+    public boolean onCreateOptionsMenu(Menu menu) {
+
+        menu.add("Partager la tâche")
+                .setOnMenuItemClickListener(item -> {
+                    shareTask();
+                    return true;
+                });
+
+        menu.add("Programmer un rappel")
+                .setOnMenuItemClickListener(item -> {
+                    checkNotificationPermission(false);
+                    return true;
+                });
+
+        menu.add("Tester la notification")
+                .setOnMenuItemClickListener(item -> {
+                    checkNotificationPermission(true);
+                    return true;
+                });
+
+        return true;
+    }
+
+    // Partager une tâche avec une autre application
+    private void shareTask() {
+
+        String message = "TaskFlow\n\n"
+                + "Tâche : " + tvTaskTitle.getText() + "\n"
+                + tvTaskStatus.getText() + "\n"
+                + tvTaskPriority.getText() + "\n"
+                + tvTaskDate.getText();
+
+        Intent intent = new Intent(Intent.ACTION_SEND);
+
+        intent.setType("text/plain");
+
+        intent.putExtra(Intent.EXTRA_TEXT, message);
+
+        startActivity(Intent.createChooser(
+                intent,
+                "Partager la tâche via"
+        ));
+    }
+    private boolean testNotification;
+
+    private void checkNotificationPermission(boolean test) {
+
+        testNotification = test;
+
+        if (Build.VERSION.SDK_INT >= 33 &&
+                checkSelfPermission(
+                        android.Manifest.permission.POST_NOTIFICATIONS
+                ) != PackageManager.PERMISSION_GRANTED) {
+
+            requestPermissions(
+                    new String[]{
+                            android.Manifest.permission.POST_NOTIFICATIONS
+                    },
+                    101
+            );
+
+            return;
+        }
+
+        if (test) {
+            sendTestNotification();
+        } else {
+            scheduleReminder();
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(
+            int requestCode,
+            String[] permissions,
+            int[] grantResults) {
+
+        super.onRequestPermissionsResult(
+                requestCode, permissions, grantResults
+        );
+
+        if (requestCode == 101) {
+
+            if (grantResults.length > 0 &&
+                    grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+
+                if (testNotification) {
+                    sendTestNotification();
+                } else {
+                    scheduleReminder();
+                }
+
+            } else {
+                Toast.makeText(this,
+                        "Permission refusée",
+                        Toast.LENGTH_SHORT).show();
+            }
+        }
+    }
+
+    private Intent createReminderIntent() {
+
+        Intent intent = new Intent(this, ReminderReceiver.class);
+
+        intent.putExtra("TASK_TITLE",
+                tvTaskTitle.getText().toString());
+
+        intent.putExtra("TASK_ID", taskId);
+
+        intent.setData(Uri.parse("taskflow://reminder/" + taskId));
+
+        return intent;
+    }
+
+    private void sendTestNotification() {
+
+        sendBroadcast(createReminderIntent());
+    }
+
+    private void scheduleReminder() {
+
+        Calendar calendar = Calendar.getInstance();
+
+        new DatePickerDialog(this, (view, year, month, day) -> {
+
+            calendar.set(Calendar.YEAR, year);
+            calendar.set(Calendar.MONTH, month);
+            calendar.set(Calendar.DAY_OF_MONTH, day);
+
+            new TimePickerDialog(this, (timeView, hour, minute) -> {
+
+                calendar.set(Calendar.HOUR_OF_DAY, hour);
+                calendar.set(Calendar.MINUTE, minute);
+                calendar.set(Calendar.SECOND, 0);
+                calendar.set(Calendar.MILLISECOND, 0);
+
+                if (calendar.getTimeInMillis()
+                        <= System.currentTimeMillis()) {
+
+                    Toast.makeText(this,
+                            "Choisissez une date future",
+                            Toast.LENGTH_SHORT).show();
+
+                    return;
+                }
+
+                PendingIntent pendingIntent =
+                        PendingIntent.getBroadcast(
+                                this,
+                                0,
+                                createReminderIntent(),
+                                PendingIntent.FLAG_UPDATE_CURRENT |
+                                        PendingIntent.FLAG_IMMUTABLE
+                        );
+
+                AlarmManager alarmManager =
+                        (AlarmManager) getSystemService(ALARM_SERVICE);
+
+                if (alarmManager != null) {
+
+                    alarmManager.setAndAllowWhileIdle(
+                            AlarmManager.RTC_WAKEUP,
+                            calendar.getTimeInMillis(),
+                            pendingIntent
+                    );
+
+                    Toast.makeText(this,
+                            "Rappel programmé avec succès",
+                            Toast.LENGTH_SHORT).show();
+                }
+
+            }, calendar.get(Calendar.HOUR_OF_DAY),
+                    calendar.get(Calendar.MINUTE), true).show();
+
+        }, calendar.get(Calendar.YEAR),
+                calendar.get(Calendar.MONTH),
+                calendar.get(Calendar.DAY_OF_MONTH)).show();
     }
 }
